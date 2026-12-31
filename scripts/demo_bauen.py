@@ -3,7 +3,7 @@
     uv run python scripts/demo_bauen.py _site
 
 Katalog, Terminarten und das Beispielgespräch kommen aus dem echten Server, damit die Demo nicht davonläuft.
-Alle Daten sind erfunden.
+Alle Personen und Befunde sind erfunden, die Preise stammen aus den Honorar-Richtlinien (PREISQUELLE).
 """
 
 from __future__ import annotations
@@ -28,9 +28,33 @@ from ordi import basis, fehler, finanz
 from ordi.app import BEISPIELE, WEB, erzeuge_app
 from ordi.cli import TEST_ADMIN, TEST_ARZT, TEST_ASSISTENZ, _testdaten
 
-# Fantasiepreise in Euro, nur für die Demo
-PREISE = {"K1": 90, "K2": 130, "KM": 170, "MHyg": 95, "Bl": 350, "Vers": 40, "VMK": 850, "VKK": 950, "VGK": 900,
-          "BrG": 800, "Impl": 1400, "ImpA": 450, "Inl": 620, "Onl": 680, "Ven": 780, "Prov": 80, "Kon": 50}  # fmt: skip
+# Preise nur für die Demo: Autonome Honorar-Richtlinien (AHR) 2027 der Österreichischen Zahnärztekammer.
+# Kürzel -> (Euro, Position in den AHR). Kürzel ohne eindeutige Position fehlen hier und bleiben ohne Preis.
+# Kassenleistungen ebenso: Die AHR gelten nur außerhalb der Kassenverträge (§ 1).
+PREISQUELLE = {
+    "text": "Autonome Honorar-Richtlinien 2027 der Österreichischen Zahnärztekammer, gültig ab 1. Jänner 2027",
+    "url": "https://bgld.zahnaerztekammer.at/patientinnen/infocenter/autonome-honorarrichtlinien/",
+}
+PREISE = {
+    "K1": (144, "F1 Composite, Seitzahnbereich"),
+    "K2": (208, "F2 Composite, Seitzahnbereich"),
+    "KM": (271, "F3 Composite, Seitzahnbereich"),
+    "Kon": (38, "Kontrolluntersuchung (Recallpatient)"),
+    "MHyg": (126, "Prophylaxe, bis zu 30 Minuten"),
+    "Vers": (64, "Fissurenversiegelung je Zahn"),
+    "PSI": (64, "Parodontale Grunduntersuchung, Spanne 64 bis 120 €"),
+    "VMK": (1005, "VMK-Standardkrone"),
+    "VKK": (1376, "Vollkeramikkrone"),
+    "VGK": (986, "Vollgusskrone"),
+    "BrG": (1005, "VMK-Standardzwischenglied"),
+    "Tele": (1376, "Teleskop-Krone, Vollguss"),
+    "Prov": (242, "Provisorische Schutzkrone, ohne Materialkosten"),
+    "Onl": (986, "Vollgusskrone, ¾-Krone, Onlay"),
+    "TotP": (1825, "Totale Prothese"),
+    "Rep": (308, "Reparatur Kunststoff: Sprung, Bruch, Wiederbefestigung"),
+    "Impl": (1794, "Einfache Implantation inkl. Verschlussschraube"),
+    "KFOd": (418, "Diagnosepaket I"),
+}
 
 
 def sammle(ordner: Path) -> dict[str, Any]:
@@ -70,7 +94,10 @@ def sammle(ordner: Path) -> dict[str, Any]:
             if v["art"] == "termin":
                 v["tage"] = (date.fromisoformat(v["von"]) - basis.heute(k)).days
         for x in start["katalog"]:
-            x["preis_cent"] = 100 * PREISE.get(x["code"], 60 if x["abrechnung"] == "P" else 0)
+            euro, x["preis_grundlage"] = PREISE.get(x["code"], (0, ""))
+            x["preis_cent"] = 100 * euro
+        assert PREISE.keys() <= {x["code"] for x in start["katalog"] if x["abrechnung"] == "P"}
+        start["preisquelle"] = PREISQUELLE
         return {
             "start": start,
             **erg,
