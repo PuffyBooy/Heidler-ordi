@@ -45,7 +45,7 @@ input::placeholder { color: #64727e; }
 .pat-kasten { background: #fff; border: 1px solid var(--linie); border-radius: 3px; padding: 6px 7px; }
 .pat-name b { display: block; font-size: 16px; line-height: 1.15; overflow-wrap: anywhere; } .pat-name span { font-size: 14px; }
 .pat-kasten dl { display: grid; grid-template-columns: 18px 1fr; margin: 5px 0; } .pat-kasten dt { color: var(--leise); } .pat-kasten dd { margin: 0; overflow-wrap: anywhere; }
-.warnung { width: 100%; background: var(--rot); color: #fff; border-color: var(--rot); text-align: left; font-weight: 600; margin-bottom: 4px; } .warnung:hover { color: var(--rot); }
+.warnung { width: 100%; padding: 0; overflow: hidden; border-color: var(--rot); text-align: left; margin-bottom: 4px; } .warnung span { display: block; padding: 3px 7px; background: var(--rot-hell); color: #5c1511; white-space: pre-line; overflow-wrap: anywhere; } .warnung small { display: block; font-size: 11px; font-weight: 400; } .warnung .dringend { background: var(--rot); color: #fff; font-weight: 600; } .warnung:hover span { text-decoration: underline; }
 .saldo { width: 100%; text-align: left; color: #174f86; } .saldo.offen { color: var(--rot); } .saldo b { font-size: 15px; }
 .knopfpaar { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .knopfpaar.drei { grid-template-columns: 1fr 1.4fr 1fr; }
 .raster { background: #fff; border: 1px solid var(--linie); border-radius: 3px; }

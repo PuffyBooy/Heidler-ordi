@@ -14,7 +14,7 @@ from chairside.kern import Kern
 from chairside.zeit import aus_iso, iso, ulid
 from ordi import sms
 from ordi.basis import einstellungen, heute, kuerzel, team
-from ordi.patienten import Verzeichnis
+from ordi.patienten import Verzeichnis, hat_hinweis
 
 STAENDE = ("geplant", "wartet", "behandlung", "fertig", "nicht_erschienen")
 
@@ -56,7 +56,7 @@ def _personen(k: Kern, v: Verzeichnis) -> dict[str, Any]:
     return {
         r["patient_id"]: {"id": r["patient_id"], "nr": r["nr"], "name": f"{d['nachname']} {d['vorname']}".strip(),
                           "telefon": d["mobil"] or d["telefon"], "geburtsdatum": d["geburtsdatum"],
-                          "warnhinweis": bool(d["warnhinweis"] or d["allergien"])}
+                          "warnhinweis": hat_hinweis(d)}
         for r, d in v.alle(k)
     }  # fmt: skip
 

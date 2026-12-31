@@ -30,6 +30,22 @@ def test_patient_suche_und_stand(o: Ordi) -> None:
     o.ruf("PUT", f"/patienten/{p['id']}", {"stand": p["stand"], "daten": {"ort": "X"}}, 409)
 
 
+def test_jeder_medizinische_hinweis_wird_markiert(o: Ordi) -> None:
+    pid = o.ruf("POST", "/patienten", {"nachname": "Hinweis"})["id"]
+    o.ruf("POST", "/termine", {"datum": "2027-01-11", "von": "15:00", "bis": "15:30", "raum_id": "R1",
+                               "patient_id": pid, "art_id": "kontrolle"})  # fmt: skip
+    leer = {"warnhinweis": "", "allergien": "", "erkrankungen": "", "medikamente": ""}
+    for daten in (leer, *({**leer, f: "Platzhalter"} for f in leer)):
+        stand = o.akte(pid)["patient"]["stand"]
+        o.ruf("PUT", f"/patienten/{pid}", {"stand": stand, "daten": daten})
+        erwartet = any(daten.values())
+        assert o.ruf("GET", "/patienten", params={"suche": "hinweis"})[0]["warnhinweis"] is erwartet, daten
+        tage = o.ruf("GET", "/termine", params={"von": "2027-01-11", "bis": "2027-01-11"})
+        assert [t["patient"]["warnhinweis"] for t in tage if t["patient"] and t["patient"]["id"] == pid] == [
+            erwartet
+        ]
+
+
 def test_svnr() -> None:
     assert patienten.svnr_gueltig("1237 010180")
     assert not patienten.svnr_gueltig("1238 010180")
