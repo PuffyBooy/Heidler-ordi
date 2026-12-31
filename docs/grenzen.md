@@ -12,6 +12,12 @@
 
 Diese Teile laufen bis dahin weiter über Softdent.
 
+## Chairside
+
+- Spracherkennung und Sprachmodell sind unter Windows noch nicht mit echter Hardware getestet.
+- Vorschläge kommen aus festen Wortregeln. Sie erkennen gängige Formulierungen, nicht jede. Was nicht eindeutig ist, bleibt leer.
+- Die iPad-App liegt weiter im Repo Chairside. Sie spricht dieselbe Schnittstelle (`schemas/openapi.json`).
+
 ## Vor echten Patientendaten
 
 - Datenschutz: Folgenabschätzung, Verarbeitungsverzeichnis, Einwilligung für Tonaufnahmen.

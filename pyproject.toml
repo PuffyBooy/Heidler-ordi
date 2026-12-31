@@ -4,11 +4,21 @@ version = "0.1.0"
 description = "Ordinationssoftware der Ordination Heidler mit eingebautem Chairside. Server und Arbeitsplätze unter Windows."
 requires-python = ">=3.12,<3.14"
 dependencies = [
-    "chairside",
+    "argon2-cffi>=23.1",
+    "cryptography>=43",
     "fastapi>=0.115",
+    "httpx>=0.27",
+    "jiwer>=3.0",
+    "jsonschema>=4.21",
+    "numpy>=1.26",
+    "python-multipart>=0.0.9",
+    "pyyaml>=6.0",
+    "rapidfuzz>=3.6",
+    "scipy>=1.12",
+    "soundfile>=0.12",
+    "soxr>=0.3",
     "uvicorn>=0.30",
     "websockets>=13",
-    "python-multipart>=0.0.9",
     "tzdata>=2024.1",
 ]
 
@@ -20,19 +30,14 @@ sprache = ["faster-whisper>=1.1", "silero-vad>=5.1", "onnxruntime>=1.17"]
 ordi = "ordi.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.6", "mypy>=1.11"]
-
-# Chairside kommt als festgelegter Stand aus dem eigenen Repo, ohne git am Server (nur ein ZIP).
-# Neuer Stand: Commit hier eintragen, dann `uv lock`.
-[tool.uv.sources]
-chairside = { url = "https://github.com/PuffyBooy/Chairside/archive/ef17d0ec08cd90f5bedb82bd49fe1d07290f3b04.zip", subdirectory = "server" }
+dev = ["hypothesis>=6.100", "pytest>=8", "ruff>=0.6", "mypy>=1.11", "types-PyYAML", "types-jsonschema"]
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["ordi"]
+packages = ["ordi", "chairside"]
 
 [tool.ruff]
 line-length = 110
@@ -46,8 +51,7 @@ ignore = ["E501"]
 python_version = "3.12"
 strict = true
 ignore_missing_imports = true
-follow_untyped_imports = true
-files = ["ordi"]
+files = ["ordi", "chairside"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

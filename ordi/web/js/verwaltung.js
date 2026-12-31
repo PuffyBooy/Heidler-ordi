@@ -1,5 +1,5 @@
 // Verwaltung, Finanzverwaltung, Tagesliste und Recall.
-import { DEMO, Z, api, cent, euro, feld, fenster, frage, h, hat, melde, name, tag, tun, vorschau, werte } from "./kern.js";
+import { DEMO, Z, api, cent, chairsideAn, euro, feld, fenster, frage, h, hat, melde, name, tag, tun, vorschau, werte } from "./kern.js";
 import { oeffne } from "./kartei.js";
 
 let bereich = "praxis";
@@ -21,8 +21,8 @@ const BEREICHE = {
       feld("Kürzel", "code", l.code, "text", l.code ? { readonly: true } : { required: true, maxlength: 8 }), feld("Bezeichnung", "name", l.name, "text", { required: true }), feld("Preis in €", "preis", euro(l.preis_cent)), feld("Abrechnung", "abrechnung", l.abrechnung, "select", { auswahl: [["P", "Privat"], ["K", "Kasse"]] }),
       feld("Platz", "leiste", l.leiste, "select", { auswahl: [["oben", "Leiste oben"], ["unten", "Leiste unten"], ["raster", "Raster links"], ["keine", "nur Eingabezeile"]] }), feld("Reiter im Raster", "gruppe", l.gruppe), feld("Farbe", "farbe", l.farbe, "select", { auswahl: [["", "grau"], ["gruen", "grün"], ["gelb", "gelb"], ["rot", "rot"], ["blau", "blau"]] }),
       feld("Zeichnung am Zahn", "symbol", l.symbol, "select", { auswahl: [["", "keine"], ["fuellung", "Füllung"], ["komposit", "Komposit"], ["inlay", "Inlay"], ["krone", "Krone"], ["brueckenglied", "Brückenglied"], ["provisorium", "Provisorium"], ["veneer", "Veneer"], ["implantat", "Implantat"], ["wurzel", "Wurzelfüllung"], ["wurzeloffen", "Wurzelbehandlung offen"], ["stift", "Stift"], ["wsr", "Wurzelspitzenresektion"], ["extraktion", "Extraktion"]] }),
-      feld("Chairside-Position", "chairside", l.chairside), feld("Braucht einen Zahn", "zahn", l.zahn, "checkbox"), feld("Braucht Flächen", "flaechen", l.flaechen, "checkbox"), feld("Aktiv", "aktiv", l.aktiv, "checkbox")), [["Speichern", async (d) => {
-      const { code, preis, ...w } = werte(d);
+      chairsideAn() && feld("Chairside-Position", "chairside", l.chairside), feld("Braucht einen Zahn", "zahn", l.zahn, "checkbox"), feld("Braucht Flächen", "flaechen", l.flaechen, "checkbox"), feld("Aktiv", "aktiv", l.aktiv, "checkbox")), [["Speichern", async (d) => {
+      const { code, preis, ...w } = { chairside: l.chairside, ...werte(d) };
       w.preis_cent = cent(preis) ?? 0;
       if (Number.isNaN(w.preis_cent)) { melde("Der Preis ist keine Zahl", "fehler"); return false; }
       if (!l.code && Z.start.katalog.some((x) => x.code === code.trim())) { melde("Dieses Kürzel gibt es schon", "fehler"); return false; }
@@ -32,7 +32,7 @@ const BEREICHE = {
     const ohne = Z.start.katalog.filter((l) => l.aktiv && l.abrechnung === "P" && !l.preis_cent).length;
     const darf = hat("admin", "arzt", "verwaltung");
     return [h("div", { class: "kopfzeile" }, h("span", {}, ohne ? `${ohne} Privatleistungen haben noch keinen Preis.` : "Alle Privatleistungen haben einen Preis."), darf && h("button", { class: "haupt", onclick: () => bearbeite() }, "Neue Leistung")),
-      h("table", { class: "liste klickbar" }, zeilenKopf("Kürzel", "Bezeichnung", "Platz", "Abrechnung", "Preis €", "Chairside"), h("tbody", {}, Z.start.katalog.map((l) => h("tr", { class: l.aktiv ? "" : "alt", tabindex: darf ? 0 : null, onclick: () => darf && bearbeite(l), onkeydown: (e) => { if (darf && e.key === "Enter") bearbeite(l); } }, h("td", { class: "kuerzel" }, l.code), h("td", {}, l.name), h("td", {}, l.leiste === "raster" ? l.gruppe : l.leiste), h("td", {}, l.abrechnung === "K" ? "Kasse" : "Privat"), h("td", { class: "zahl" }, l.preis_cent ? euro(l.preis_cent) : "–"), h("td", {}, l.chairside)))))];
+      h("table", { class: "liste klickbar" }, zeilenKopf("Kürzel", "Bezeichnung", "Platz", "Abrechnung", "Preis €", chairsideAn() ? "Chairside" : ""), h("tbody", {}, Z.start.katalog.map((l) => h("tr", { class: l.aktiv ? "" : "alt", tabindex: darf ? 0 : null, onclick: () => darf && bearbeite(l), onkeydown: (e) => { if (darf && e.key === "Enter") bearbeite(l); } }, h("td", { class: "kuerzel" }, l.code), h("td", {}, l.name), h("td", {}, l.leiste === "raster" ? l.gruppe : l.leiste), h("td", {}, l.abrechnung === "K" ? "Kasse" : "Privat"), h("td", { class: "zahl" }, l.preis_cent ? euro(l.preis_cent) : "–"), h("td", {}, chairsideAn() && l.chairside)))))];
   }],
   personen: ["Personen", async () => {
     const l = await api("GET", "/v1/benutzer");
@@ -50,7 +50,7 @@ const BEREICHE = {
   raeume: ["Räume", () => [h("table", { class: "liste" }, h("tbody", {}, Z.start.raeume.map((r) => h("tr", {}, h("td", {}, r.name))))), h("form", { class: "zeile", onsubmit: async (e) => { e.preventDefault(); if (await tun(() => api("POST", "/v1/raeume", { name: e.target.elements.name.value }), "Angelegt")) nochmal(); } }, h("input", { name: "name", placeholder: "Neuer Raum", "aria-label": "Neuer Raum", required: true, maxlength: 40 }), h("button", { class: "haupt" }, "Anlegen"))]],
   plaetze: ["Arbeitsplätze", async () => {
     const l = await api("GET", "/v1/geraete");
-    return [h("div", { class: "kopfzeile" }, h("span", {}, "Jeder Rechner und jedes iPad wird einmal gekoppelt."), h("button", { class: "haupt", onclick: () => fenster("Arbeitsplatz koppeln", h("div", { class: "felder" }, feld("Art", "typ", "mac", "select", { auswahl: [["mac", "Windows-Arbeitsplatz"], ["ipad", "iPad mit Chairside-App"]] }), feld("Name", "name", "", "text", { required: true, maxlength: 40, placeholder: "z. B. Empfang" }), feld("Raum", "raum_id", "", "select", { auswahl: [["", "kein fester Raum"], ...Z.start.raeume.map((r) => [r.id, r.name])] })), [["Code erzeugen", async (d) => {
+    return [h("div", { class: "kopfzeile" }, h("span", {}, "Jeder Rechner und jedes iPad wird einmal gekoppelt."), h("button", { class: "haupt", onclick: () => fenster("Arbeitsplatz koppeln", h("div", { class: "felder" }, feld("Art", "typ", "mac", "select", { auswahl: [["mac", "Windows-Arbeitsplatz"], ...(chairsideAn() ? [["ipad", "iPad mit Chairside-App"]] : [])] }), feld("Name", "name", "", "text", { required: true, maxlength: 40, placeholder: "z. B. Empfang" }), feld("Raum", "raum_id", "", "select", { auswahl: [["", "kein fester Raum"], ...Z.start.raeume.map((r) => [r.id, r.name])] })), [["Code erzeugen", async (d) => {
       const w = werte(d);
       const r = await tun(() => api("POST", "/v1/geraete/kopplungscode", { ...w, raum_id: w.raum_id || null }));
       if (!r) return false;
@@ -71,6 +71,18 @@ const BEREICHE = {
     };
     return [h("p", {}, "Patientenliste in Softdent als CSV oder aus Excel als CSV exportieren und hier auswählen. Zuerst läuft immer nur eine Probe. Patientennummern bleiben erhalten."), datei, erg];
   }],
+  chairside: ["Chairside", async () => {
+    const an = chairsideAn();
+    const setze = async (wert) => { const r = await tun(() => api("PUT", "/ordi/einstellungen", { chairside: wert }), wert ? "Chairside ist eingeschaltet" : "Chairside ist ausgeschaltet"); if (!r) return false; nochmal(); };
+    const aus = async () => {
+      const l = await tun(() => api("GET", "/ordi/chairside/offen"));
+      if (!l) return;
+      const offen = [[l.entwuerfe, "Entwurf", "Entwürfe"], [l.vorschlaege, "Vorschlag", "Vorschläge"], [l.aufgaben, "Aufgabe", "Aufgaben"]].filter(([n]) => n).map(([n, ein, viele]) => `${n} ${n === 1 ? ein : viele}`);
+      fenster("Chairside ausschalten?", [h("p", {}, "Danach startet an keinem Arbeitsplatz und keinem iPad mehr eine Aufnahme. Was schon in der Kartei steht, bleibt."), offen.length > 0 && h("p", { class: "hinweis" }, `Noch offen: ${offen.join(", ")}. Das bleibt bis zum Wiedereinschalten verborgen. Die Löschfristen laufen weiter.`)], [["Ausschalten", () => setze(false), "gefahr"], ["Abbrechen"]]);
+    };
+    return [h("p", {}, "Chairside nimmt das Gespräch auf und schreibt daraus den Entwurf für die Kartei. Ohne Chairside läuft alles andere gleich weiter: Kartei, Zahnschema, Heilkostenplan, Kalender und Honorarnoten."),
+      h("div", { class: "schalter" }, h("b", { class: an ? "an" : "" }, an ? "Eingeschaltet" : "Ausgeschaltet"), h("button", { class: an ? "" : "haupt", onclick: () => (an ? aus() : setze(true)) }, an ? "Ausschalten" : "Einschalten")), h("p", { class: "klein" }, "Gilt für alle Plätze.")];
+  }],
   lernen: ["Chairside-Wörter", async () => {
     const l = (await api("GET", "/v1/lernbausteine")).filter((x) => ["aktiv", "vorgeschlagen"].includes(x.status));
     const entscheide = async (x, aktion) => { if (await tun(() => api("POST", `/v1/lernbausteine/${x.id}/entscheiden`, { aktion }), "Gespeichert")) Z.neuZeichnen(); };
@@ -79,14 +91,14 @@ const BEREICHE = {
   }],
   system: ["Server", async () => {
     const s = await api("GET", "/v1/system/status");
-    return [h("dl", { class: "daten" }, [["Version", Z.start.version], ["Freier Speicher", `${s.platte_frei_prozent} %`], ["Sprachmodell", s.modelle.llm], ["Spracherkennung", s.modelle.asr], ["Zertifikat gültig bis", tag(s.zertifikat_laeuft_ab) || "–"], ["Hängende Aufträge", s.tote_jobs]].map(([a, b]) => [h("dt", {}, a), h("dd", {}, String(b))])),
+    return [h("dl", { class: "daten" }, [["Version", Z.start.version], ["Freier Speicher", `${s.platte_frei_prozent} %`], ...(chairsideAn() ? [["Sprachmodell", s.modelle.llm], ["Spracherkennung", s.modelle.asr]] : []), ["Zertifikat gültig bis", tag(s.zertifikat_laeuft_ab) || "–"], ["Hängende Aufträge", s.tote_jobs]].map(([a, b]) => [h("dt", {}, a), h("dd", {}, String(b))])),
       h("button", { onclick: async () => { const r = await tun(() => api("GET", "/v1/audit/pruefen")); if (r) melde(r.ok ? "Protokoll ist lückenlos und unverändert" : "Das Protokoll ist beschädigt!", r.ok ? "ok" : "fehler"); } }, "Protokoll prüfen")];
   }],
 };
-const NUR_ADMIN = ["personen", "raeume", "plaetze", "import", "system"], NUR_ARZT = ["lernen"];
+const NUR_ADMIN = ["chairside", "personen", "raeume", "plaetze", "import", "system"], NUR_ARZT = ["lernen"];
 
 export function verwaltungAnsicht() {
-  const sichtbar = Object.entries(BEREICHE).filter(([k]) => (!NUR_ADMIN.includes(k) || hat("admin")) && (!NUR_ARZT.includes(k) || hat("arzt")));
+  const sichtbar = Object.entries(BEREICHE).filter(([k]) => (!NUR_ADMIN.includes(k) || hat("admin")) && (!NUR_ARZT.includes(k) || (hat("arzt") && chairsideAn())));
   if (!sichtbar.some(([k]) => k === bereich)) bereich = "praxis";
   const inhalt = h("div", { class: "verw-inhalt" }, "Lädt …");
   const [titel, baue] = BEREICHE[bereich];

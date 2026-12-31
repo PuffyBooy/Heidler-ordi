@@ -98,20 +98,28 @@ await schritt("Kalender", async () => {
   await meldung("Termin gespeichert");
   await s.waitForFunction((alt) => { const t = [...document.querySelectorAll(".termin")].find((e) => e.textContent.includes("Beispiel")); return t && t.style.top !== alt; }, oben); // die Meldung kommt vor dem Neuzeichnen
 });
+const ausKalender = async () => { await s.keyboard.press("F9"); await s.locator(".spalte.heute .termin", { hasText: "Muster Anna" }).first().click(); await bild("termin-aufnahme"); await knopf("Aufnahme starten", fenster()).click(); };
 await schritt("Chairside: Einwilligung bis Entwurf", async () => {
-  await s.locator('[data-reiter="chairside"]').click();
-  if (await knopf("Unterschrift auf Papier liegt vor").count()) await knopf("Unterschrift auf Papier liegt vor").click();
-  await knopf("Beispielgespräch verwenden").click(); await s.locator(".rueckfrage").first().waitFor({ timeout: 25000 }); await bild("chairside");
+  if (demo) await ausKalender();
+  else { await s.locator('[data-reiter="chairside"]').click(); await knopf("Unterschrift auf Papier liegt vor").click(); await knopf("Beispielgespräch verwenden").click(); }
+  await s.locator(".rueckfrage").first().waitFor({ timeout: 25000 }); await bild("chairside");
   await knopf("26").click(); await s.locator(".rueckfrage.fertig").waitFor(); await knopf("Passt so").click(); await s.getByRole("heading", { name: "Eintrag prüfen und freigeben" }).waitFor();
   await knopf("Text ändern").click(); const f = s.getByLabel("Kurzfassung"); await f.fill("Füllung 36 MO erneuert, Platzhalter."); await f.blur(); await meldung("Gespeichert"); await knopf("Bearbeiten beenden").click();
 });
 await schritt("Chairside: Freigabe in die Kartei", async () => {
   await s.getByLabel("Mit PIN freigeben").fill("482916"); await knopf("Freigeben und in die Kartei").click(); await meldung("Freigegeben");
+  const v = (art) => s.locator(`.vorschlag[data-art=${art}]`);
+  await v("termin").locator(".freie button").first().waitFor(); await bild("vorschlaege");
+  await knopf("Ins Zahnschema", v("befund")).click(); await meldung("Ins Zahnschema übernommen"); await v("befund").waitFor({ state: "detached" });
+  await knopf("Heilkostenplan anlegen", v("plan")).click(); await meldung("Heilkostenplan angelegt"); await v("plan").waitFor({ state: "detached" });
+  await v("termin").locator(".freie button").first().click(); await meldung("eingetragen"); await v("termin").waitFor({ state: "detached" });
+  await s.keyboard.press("F6"); await s.waitForFunction(() => [...document.querySelectorAll(".hkp input")].some((e) => e.value.startsWith("Aus Gespräch vom"))); await bild("plan-aus-gespraech");
+  await s.keyboard.press("F5"); await zeile("Altbefund: Karies").filter({ hasText: "14StatD" }).waitFor(); await s.keyboard.press("F4");
   await zeile("Füllung 36 MO erneuert, Platzhalter.").waitFor(); assert.ok((await s.locator("tr.ausgespraech").count()) >= 3); await bild("kartei-nach-freigabe");
 });
 if (!demo) {
   await schritt("Aufnahme mit Mikrofon", async () => {
-    await s.locator('[data-reiter="chairside"]').click(); await s.getByLabel("Termin").selectOption(""); await knopf("Aufnahme starten").click(); await s.locator(".pegel").first().waitFor();
+    await ausKalender(); await s.locator(".pegel").first().waitFor();
     await s.waitForFunction(() => document.querySelector("#aufnahme-zeit")?.textContent >= "0:03"); await knopf("Aufnahme beenden").click(); await s.getByText("Sprache wird erkannt").first().waitFor({ timeout: 15000 });
     await knopf("Verwerfen").first().click(); await knopf("Verwerfen", fenster()).click(); await meldung("Verworfen");
   });
@@ -130,6 +138,16 @@ await schritt("Listen", async () => {
   await knopf("Finanzverwaltung").click(); await s.getByRole("heading", { name: "Offene Posten" }).waitFor();
   for (const t of ["Freigaben", "Aufgaben", "Recall-Liste", "Kurzhilfe"]) { await knopf(t).click(); await fenster().waitFor(); await s.keyboard.press("Escape"); }
   await knopf("Verwaltung").click(); await knopf("Leistungen und Preise").click(); await s.locator("tr", { hasText: "Vollkeramikkrone" }).waitFor(); await bild("leistungen");
+});
+await schritt("Chairside aus und wieder ein", async () => {
+  const als = async (wer, pin) => { if (demo) return; await s.keyboard.press("F3"); await knopf("Abmelden").click(); await s.getByText(wer, { exact: true }).click(); await s.getByLabel("PIN").fill(pin); await s.keyboard.press("Enter"); };
+  await als("ADMIN", "907153"); await knopf("Verwaltung").click();
+  const bereich = knopf("Chairside", s.locator(".verwaltung nav"));
+  await bereich.click(); await knopf("Ausschalten").waitFor(); await bild("schalter"); await knopf("Ausschalten").click(); await fenster().waitFor(); await bild("ausschalten"); await knopf("Ausschalten", fenster()).click(); await meldung("Chairside ist ausgeschaltet");
+  await s.locator('[data-reiter="chairside"]').waitFor({ state: "detached" }); await bild("ausgeschaltet");
+  await als("DR-A", "482916"); await s.locator(".reiter").waitFor(); assert.equal(await s.locator('[data-reiter="chairside"]').count(), 0);
+  await s.keyboard.press("F9"); await s.locator(".spalte.heute .termin", { hasText: "Beispiel Bernd" }).first().click(); await knopf("Akte öffnen", fenster()).waitFor(); assert.equal(await knopf("Aufnahme starten", fenster()).count(), 0); await s.keyboard.press("Escape");
+  await s.keyboard.press("F3"); assert.equal(await knopf("Freigaben").count(), 0); await als("ADMIN", "907153"); await knopf("Verwaltung").click(); await bereich.click(); await knopf("Einschalten").click(); await meldung("Chairside ist eingeschaltet"); await s.locator('[data-reiter="chairside"]').waitFor();
 });
 await b.close();
 assert.deepEqual(fehler, []);

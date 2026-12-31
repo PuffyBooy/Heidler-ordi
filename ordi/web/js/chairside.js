@@ -2,10 +2,12 @@
 import { ApiFehler, DEMO, Z, akteLaden, api, feld, fenster, frage, h, hat, melde, name, schreibe, tag, tun, werte } from "./kern.js";
 import { mikrofone, starte } from "./aufnahme.js";
 import { oeffne } from "./kartei.js";
+import { vorschlagKarte } from "./vorschlaege.js";
 
 const STATUS = { angelegt: "vorbereitet", aufnahme: "Aufnahme läuft", nachlauf: "Sprache wird erkannt", extraktion: "Entwurf wird geschrieben", pruefung: "Entwurf wird geprüft", rueckfragen: "Rückfragen offen", bereit: "bereit zur Freigabe", freigegeben: "freigegeben", uebergabe: "wird übernommen", uebergabe_fehler: "Übernahme fehlgeschlagen", uebertragen: "in der Kartei", abgebrochen: "abgebrochen", abgeschlossen: "abgeschlossen" };
 const ARBEITET = ["nachlauf", "extraktion", "pruefung", "freigegeben", "uebergabe"];
-const C = { offen: null, daten: null, transkript: false, bearbeiten: false, laeuft: null };
+const C = { offen: null, daten: null, transkript: false, bearbeiten: false, laeuft: null, termin: null };
+const MIKRO = "ordi-mikrofon"; // welches Mikrofon an diesem Platz zuletzt gewählt war
 let uhr = null;
 
 export const aufnahmeLaeuft = () => C.laeuft;
@@ -48,6 +50,7 @@ export function chairsideAnsicht() {
   const laeuftHier = C.laeuft?.pid === Z.pid;
   return h("div", { class: "ansicht rollen" },
     h("div", { class: "kopfzeile" }, h("h1", {}, "Chairside"), h("span", {}, "Gespräch aufnehmen, Entwurf prüfen, freigeben.")),
+    vorschlagKarte(),
     h("section", { class: "karte" }, h("h2", {}, "Einwilligung zur Aufnahme"),
       ew ? h("p", {}, "Liegt vor. ", h("button", { onclick: () => frage("Einwilligung widerrufen?", "Noch nicht freigegebene Aufnahmen und Entwürfe dieser Person werden sofort gelöscht.", "Widerrufen", async () => { C.daten = null; return !!(await schreibe("POST", `/v1/einwilligungen/${ew.id}/widerruf`, null, "Widerrufen")); }) }, "Widerruf erfassen"))
         : h("p", {}, "Fehlt noch. Ohne Einwilligung startet keine Aufnahme. ", h("button", { class: "haupt", onclick: () => schreibe("POST", `/v1/patienten/${Z.pid}/einwilligungen`, { umfang: { aufnahme: true }, form: "papier_scan" }, "Einwilligung erfasst") }, "Unterschrift auf Papier liegt vor"))),
@@ -67,15 +70,16 @@ function verwerfen(bid) {
 
 // ── Aufnahme ─────────────────────────────────────────────────────────────
 function startKasten(heute) {
+  const t = heute.find((x) => x.id === C.termin) ?? heute[0];
   const mikro = h("select", { name: "mikro", "aria-label": "Mikrofon" }, h("option", { value: "" }, "Standard-Mikrofon"));
-  mikrofone().then((l) => l.filter((m) => m.label).forEach((m) => mikro.append(h("option", { value: m.deviceId }, m.label)))).catch(() => {});
+  mikrofone().then((l) => l.filter((m) => m.label).forEach((m) => mikro.append(h("option", { value: m.deviceId, selected: m.deviceId === localStorage.getItem(MIKRO) }, m.label)))).catch(() => {});
   const kasten = h("section", { class: "karte" }, h("h2", {}, "Neue Aufnahme"), h("div", { class: "felder" },
-    feld("Termin", "termin", heute[0]?.id ?? "", "select", { auswahl: [...heute.map((t) => [t.id, `heute ${t.von} ${t.titel}`]), ["", "ohne Termin"]] }),
-    feld("Raum", "raum", heute[0]?.raum_id ?? Z.ich.raum_id ?? "", "select", { auswahl: Z.start.raeume.map((r) => [r.id, r.name]) }),
-    feld("Behandler:in", "behandler", heute[0]?.behandler_id ?? (hat("arzt") ? Z.ich.benutzer_id : ""), "select", { auswahl: Z.start.personen.filter((p) => p.arzt).map((p) => [p.id, p.name]) }),
+    feld("Termin", "termin", t?.id ?? "", "select", { auswahl: [...heute.map((t) => [t.id, `heute ${t.von} ${t.titel}`]), ["", "ohne Termin"]] }),
+    feld("Raum", "raum", t?.raum_id ?? Z.ich.raum_id ?? "", "select", { auswahl: Z.start.raeume.map((r) => [r.id, r.name]) }),
+    feld("Behandler:in", "behandler", t?.behandler_id ?? (hat("arzt") ? Z.ich.benutzer_id : ""), "select", { auswahl: Z.start.personen.filter((p) => p.arzt).map((p) => [p.id, p.name]) }),
     !DEMO && h("label", { class: "feld" }, h("span", {}, "Mikrofon"), mikro)),
   h("p", { class: "hinweis" }, "Zwei-Kanal-Funkmikrofon: links Behandler:in, rechts Patient:in. Alternativ nimmt das iPad im Raum auf, der Entwurf erscheint dann ebenfalls hier."),
-  h("div", { class: "knoepfe" }, !DEMO && h("button", { class: "haupt aufnahme", onclick: () => los(kasten) }, "Aufnahme starten"),
+  h("div", { class: "knoepfe" }, !DEMO && h("button", { class: "haupt aufnahme", onclick: () => { const w = werte(kasten); if (w.mikro) localStorage.setItem(MIKRO, w.mikro); else localStorage.removeItem(MIKRO); los(w); } }, "Aufnahme starten"),
     (Z.start.testmodus || DEMO) && h("button", { class: DEMO ? "haupt" : "", onclick: () => beispiel(werte(kasten).termin) }, "Beispielgespräch verwenden")));
   return kasten;
 }
@@ -86,9 +90,20 @@ async function beispiel(termin_id) {
   if (b) { await lade(b.id); Z.neuZeichnen(); }
 }
 
-async function los(kasten) {
+/** Aus dem Kalender: Akte öffnen und gleich aufnehmen. Fehlt die Einwilligung, bleibt der Termin vorgewählt. */
+export async function aufnahmeAusTermin(t) {
   if (C.laeuft) return melde("An diesem Platz läuft schon eine Aufnahme", "fehler");
-  const w = werte(kasten);
+  C.termin = t.id;
+  await oeffne(t.patient.id, "chairside");
+  if (Z.pid !== t.patient.id) return;
+  if (!Z.akte.einwilligung) return melde("Zuerst die Einwilligung zur Aufnahme erfassen", "fehler");
+  if (DEMO) return beispiel(t.id);
+  const mikros = await mikrofone().catch(() => []), gemerkt = localStorage.getItem(MIKRO);
+  await los({ termin: t.id, raum: t.raum_id, behandler: t.behandler_id, mikro: mikros.some((m) => m.deviceId === gemerkt) ? gemerkt : "" });
+}
+
+async function los(w) {
+  if (C.laeuft) return melde("An diesem Platz läuft schon eine Aufnahme", "fehler");
   const b = await tun(() => api("POST", "/v1/behandlungen", { termin_id: w.termin || null, patient_id: Z.pid, raum_id: w.raum, behandler_id: w.behandler || null }));
   if (!b) return;
   const l = (C.laeuft = { bid: b.id, pid: Z.pid, name: name(Z.akte.patient), sekunden: 0, pegel: null, stand: "verbindet", steuer: null });
@@ -179,9 +194,11 @@ async function freigeben(b, f) {
   if (!r) { f.elements.pin.value = ""; return; }
   C.daten = null; C.offen = null;
   await tun(() => akteLaden());
-  Z.reiter = "zahnschema"; Z.modus = "kartei";
+  const n = Z.akte.vorschlaege.length;
+  if (!n) { Z.reiter = "zahnschema"; Z.modus = "kartei"; }
   Z.neuZeichnen();
-  melde("Freigegeben und in die Kartei übernommen");
+  document.querySelector(".vorschlaege")?.scrollIntoView();
+  melde(n ? `Freigegeben und in die Kartei übernommen. ${n === 1 ? "Ein Vorschlag wartet" : `${n} Vorschläge warten`} auf Sie.` : "Freigegeben und in die Kartei übernommen");
 }
 
 /** Felder des Entwurfs mit ihrem JSON-Pointer; gespeichert wird beim Verlassen des Feldes. */
@@ -206,7 +223,8 @@ export async function freigabenFenster() {
   const l = await tun(() => api("GET", "/ordi/chairside"));
   if (!l) return;
   const d = fenster("Freigaben", [l.uebernahme_fehler.length > 0 && h("p", { class: "hinweis" }, `${l.uebernahme_fehler.length} Eintrag konnte nicht in die Kartei übernommen werden. `, h("button", { type: "button", onclick: async () => { const r = await tun(() => api("POST", "/ordi/chairside/uebernehmen")); if (r) { melde(`${r.anzahl} übernommen`); d.close(); } } }, "Erneut versuchen")),
-    h("table", { class: "liste" }, h("tbody", {}, l.offen.map((b) => h("tr", {}, h("td", {}, h("b", {}, name(b.patient))), h("td", {}, tag(b.erstellt_am)), h("td", {}, b.behandler), h("td", {}, h("span", { class: `status ${b.status}` }, STATUS[b.status]), b.offene_rueckfragen ? ` · ${b.offene_rueckfragen} offen` : ""), h("td", { class: "zahl" }, h("button", { type: "button", class: "haupt", onclick: () => { d.close(); pruefe(b.patient_id, b.id); } }, "Prüfen")))), !l.offen.length && h("tr", {}, h("td", { class: "leer" }, "Alles freigegeben."))))], [["Schließen"]], { klasse: "mittel" });
+    h("table", { class: "liste" }, h("tbody", {}, l.offen.map((b) => h("tr", {}, h("td", {}, h("b", {}, name(b.patient))), h("td", {}, tag(b.erstellt_am)), h("td", {}, b.behandler), h("td", {}, h("span", { class: `status ${b.status}` }, STATUS[b.status]), b.offene_rueckfragen ? ` · ${b.offene_rueckfragen} offen` : ""), h("td", { class: "zahl" }, h("button", { type: "button", class: "haupt", onclick: () => { d.close(); pruefe(b.patient_id, b.id); } }, "Prüfen")))), !l.offen.length && h("tr", {}, h("td", { class: "leer" }, "Alles freigegeben.")))),
+    l.vorschlaege.length > 0 && [h("h3", {}, "Offene Vorschläge aus Gesprächen"), h("table", { class: "liste" }, h("tbody", {}, l.vorschlaege.map((v) => h("tr", {}, h("td", {}, h("b", {}, name(v.patient))), h("td", {}, v.anzahl === 1 ? "1 Vorschlag" : `${v.anzahl} Vorschläge`), h("td", { class: "zahl" }, h("button", { type: "button", onclick: () => { d.close(); oeffne(v.patient.id, "chairside"); } }, "Ansehen"))))))]], [["Schließen"]], { klasse: "mittel" });
 }
 
 export async function aufgabenFenster() {

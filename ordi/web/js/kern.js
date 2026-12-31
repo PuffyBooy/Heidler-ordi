@@ -56,6 +56,7 @@ export async function api(methode, pfad, daten, optionen = {}) {
   if (!r.ok) {
     const d = await r.json().catch(() => null);
     if (r.status === 401 && Z.token) Z.sperren("Die Anmeldung ist abgelaufen.");
+    if (d?.code === "chairside_aus") Z.start.einstellungen.chairside = false;
     if (r.status === 422 && d?.detail) throw new ApiFehler(422, { title: "Eine Angabe ist ungültig", code: "validierung" });
     throw new ApiFehler(r.status, d);
   }
@@ -86,6 +87,7 @@ export async function akteLaden(pid = Z.pid) {
   }
   Z.pid = pid;
   Z.akte = a;
+  Z.start.einstellungen.chairside = a.chairside; // wer ihn an einem anderen Platz umlegt, meint alle Plätze
   if (!a.plaene.some((p) => p.id === Z.planId)) Z.planId = a.plaene.find((p) => p.status !== "erledigt")?.id ?? null;
   if (Z.historie) Z.historie = await api("GET", `/ordi/patienten/${pid}/kartei?historie=true`);
   return a;
@@ -99,6 +101,8 @@ export async function schreibe(methode, pfad, daten, erfolg, optionen) {
   return erg;
 }
 
+/** Schalter aus der Verwaltung. Aus = Software ohne Aufnahmen, Freigaben und Vorschläge. */
+export const chairsideAn = () => Z.start.einstellungen.chairside;
 export const hat = (...rollen) => rollen.some((r) => Z.ich?.rollen.includes(r));
 
 // ── Meldungen und Fenster ────────────────────────────────────────────────

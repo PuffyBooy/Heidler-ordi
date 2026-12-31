@@ -17,7 +17,6 @@ from chairside.config import Einstellungen, lade_einstellungen
 from chairside.db import Transaktion
 from chairside.kern import Kern
 from chairside.server import _hostnamen, _pin, ersteinrichtung, notfall_kopplungscode
-
 from ordi import basis
 from ordi.app import BEISPIELE, erzeuge_app
 from ordi.bruecke import Bruecke
@@ -47,6 +46,7 @@ def _zertifikat(k: Kern, neu: bool = False) -> Path:
 def _server(k: Kern, testmodus: bool, nur_lokal: bool) -> Any:
     """uvicorn mit Chairside-Worker, Spracherkennung und Brücke in die Kartei als Threads."""
     import uvicorn
+
     from chairside.asr_live import AsrLive
     from chairside.logfilter import richte_ein
     from chairside.worker import Worker
@@ -69,7 +69,6 @@ def _server(k: Kern, testmodus: bool, nur_lokal: bool) -> Any:
 def _testdaten(k: Kern) -> None:
     """Erfundene Personen, runde Fantasiepreise und Termine für heute."""
     from chairside.auth import Sitzung
-
     from ordi import kartei, patienten, plaene, termine
 
     e = k.e.server
@@ -114,7 +113,7 @@ def testmodus(e: Einstellungen, daten: Path, neu: bool, echtes_modell: bool) -> 
             raise ValueError(f"{daten} ist kein Datenordner dieses Programms, wird nicht gelöscht")
         shutil.rmtree(daten)
     fabrik = (
-        None if echtes_modell else (lambda: FakeLlm(str(BEISPIELE / "rollenspiel-01.modellantwort.json")))
+        None if echtes_modell else (lambda: FakeLlm(str(BEISPIELE / "rollenspiel-04.modellantwort.json")))
     )
     k = Kern.oeffne(e, daten, llm_fabrik=fabrik)
     basis.migriere(k.conn)

@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fastapi.testclient import TestClient
+
 from chairside.config import Einstellungen
 from chairside.extraktion.llm import FakeLlm
 from chairside.geraetesim import SimGeraet
@@ -16,8 +18,6 @@ from chairside.kern import Kern
 from chairside.server import ersteinrichtung
 from chairside.worker import Worker
 from chairside.zeit import FesteUhr
-from fastapi.testclient import TestClient
-
 from ordi import basis
 from ordi.app import BEISPIELE, erzeuge_app
 from ordi.cli import TEST_ADMIN, TEST_ARZT, TEST_ASSISTENZ, _testdaten
@@ -59,7 +59,7 @@ def o(tmp_path: Path) -> Iterator[Ordi]:
     e.server.pin_argon_speicher_kib = 1024
     e.server.pin_argon_zeit = 1
     uhr = FesteUhr(datetime(2027, 1, 11, 6, 0, tzinfo=UTC))
-    antwort = str(BEISPIELE / "rollenspiel-01.modellantwort.json")
+    antwort = str(BEISPIELE / "rollenspiel-04.modellantwort.json")
     k = Kern.oeffne(e, tmp_path / "daten", uhr=uhr, llm_fabrik=lambda: FakeLlm(antwort))
     basis.migriere(k.conn)
     code = ersteinrichtung(k, *TEST_ADMIN)

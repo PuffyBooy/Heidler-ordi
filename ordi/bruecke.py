@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 import re
 import threading
+import time
 from typing import Any
 
 from chairside import audit
@@ -20,7 +21,7 @@ from chairside.db import Transaktion
 from chairside.kartei import kartei_text
 from chairside.kern import Kern
 from chairside.zustand import wechsel
-
+from ordi import vorschlaege
 from ordi.kartei import FLAECHEN, schreibe_zeile
 
 log = logging.getLogger(__name__)
@@ -62,6 +63,7 @@ def _uebernimm(k: Kern, bid: str) -> None:
                 schreibe_zeile(k, b["patient_id"], AKTEUR, "leistung", zeile,
                                abrechnung=r["abrechnung"] if r else "P", betrag_cent=r["preis_cent"] if r else 0,
                                **basis)  # fmt: skip
+        vorschlaege.anlegen(k, b, inhalt)
     k.conn.execute(
         "UPDATE uebergabe SET adapter = 'ordi', status = 'ok', aktualisiert_am = ? WHERE behandlung_id = ?",
         (k.uhr.iso(), bid),
@@ -120,8 +122,12 @@ class Bruecke:
         self.k, self.takt_s, self.stopp = k, takt_s, threading.Event()
 
     def laufe(self) -> None:
+        naechster_loeschlauf = 0.0
         while not self.stopp.wait(self.takt_s):
             try:
+                if time.monotonic() >= naechster_loeschlauf:
+                    naechster_loeschlauf = time.monotonic() + 3600
+                    vorschlaege.loeschlauf(self.k)
                 uebernimm_freigegebene(self.k)
             except Exception:  # noqa: BLE001
                 log.exception("bruecke_schleife")

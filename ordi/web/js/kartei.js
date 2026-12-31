@@ -4,9 +4,9 @@ import { lies, zeilen } from "./eingabe.js";
 import { befund, schema } from "./schema.js";
 
 export const MODI = [["kartei", "Kartei"], ["plan", "HK Plan"], ["planrot", "Pl. rot"], ["plangelb", "Pl. gelb"], ["status", "Altbefund"]];
-const STATUS = [["karies", "Karies"], ["fuellung", "Füllung"], ["komposit", "Komposit"], ["inlay", "Inlay"], ["krone", "Krone"], ["brueckenglied", "Brückenglied"], ["veneer", "Veneer"], ["implantat", "Implantat"], ["wurzel", "Wurzelfüllung"], ["stift", "Stift"], ["retiniert", "retiniert"], ["gelockert", "gelockert"], ["ersetzt", "ersetzt"], ["fehlt", "fehlt"], ["gesund", "gesund / zurücksetzen"]];
+export const STATUS = [["karies", "Karies"], ["fuellung", "Füllung"], ["komposit", "Komposit"], ["inlay", "Inlay"], ["krone", "Krone"], ["brueckenglied", "Brückenglied"], ["veneer", "Veneer"], ["implantat", "Implantat"], ["wurzel", "Wurzelfüllung"], ["stift", "Stift"], ["retiniert", "retiniert"], ["gelockert", "gelockert"], ["ersetzt", "ersetzt"], ["fehlt", "fehlt"], ["gesund", "gesund / zurücksetzen"]];
 const STATUSNAME = Object.fromEntries(STATUS);
-const MIT_FLAECHE = ["karies", "fuellung", "komposit", "inlay"];
+export const MIT_FLAECHE = ["karies", "fuellung", "komposit", "inlay"];
 
 const katalog = () => Z.start.katalog.filter((l) => l.aktiv);
 const plan = () => Z.akte.plaene.find((p) => p.id === Z.planId);

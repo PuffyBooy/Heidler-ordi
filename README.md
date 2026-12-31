@@ -21,11 +21,12 @@ Praxissoftware für die Ordination Heidler, im Aufbau an Softdent angelehnt, mit
 | Finanz | F8 | Honorarnoten, Zahlungen, offene Beträge |
 | Termine | F9 | Tag und Woche je Raum, Warteliste, Status |
 | Paro, KFO | F10, F2 | Paro-Status, KFO-Eintragungen |
-| Chairside | | Aufnahme im Raum, Entwurf mit Beleg, Freigabe schreibt in die Kartei |
+| Chairside | | Aufnahme im Raum oder aus dem Kalender, Entwurf mit Beleg, Freigabe schreibt in die Kartei. Danach Vorschläge für Zahnschema, Heilkostenplan und Folgetermin. [Abschaltbar](docs/chairside.md) |
 
 ## Anleitungen
 
 - [Installation unter Windows](docs/installation-windows.md)
+- [Chairside: Ablauf, Vorschläge, Schalter](docs/chairside.md)
 - [Umstieg von Softdent](docs/umstieg-von-softdent.md)
 - [Grenzen und offene Punkte](docs/grenzen.md)
 
@@ -36,3 +37,5 @@ uv sync
 uv run ordi testmodus --neu
 uv run pytest -q
 ```
+
+`ordi/` ist die Ordinationssoftware, `chairside/` die Aufnahme und der Entwurf. Beides läuft als ein Programm mit einer Datenbank.

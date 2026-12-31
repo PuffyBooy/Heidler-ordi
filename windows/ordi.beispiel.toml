@@ -1,5 +1,5 @@
 # Einstellungen des Ordinationsservers. Nach Änderungen den Server neu starten.
-# Alle Möglichkeiten: Chairside, server/chairside/config.py
+# Alle Möglichkeiten: chairside/config.py
 
 [server]
 praxis_name = "Ordination Heidler"
