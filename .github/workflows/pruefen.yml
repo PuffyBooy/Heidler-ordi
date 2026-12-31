@@ -35,11 +35,11 @@ jobs:
         with:
           version: "0.11.32"
       - run: uv run --frozen --no-dev python scripts/demo_bauen.py _site
-      - run: npm install --no-save --no-package-lock playwright@1.56 && npx playwright install --with-deps chromium
+      - run: npm install --no-save --no-package-lock playwright@1.56
       - name: Ganzer Ablauf im Browser, auch Fehler-Tracking und jede Station im Rundgang
         run: |
           python3 -m http.server 8090 --directory _site >/dev/null 2>&1 &
-          node tests/e2e/ablauf.mjs http://localhost:8090/ demo
+          KANAL=chrome node tests/e2e/ablauf.mjs http://localhost:8090/ demo  # Chrome ist am Runner schon da
       - name: Bild bei Fehler (nur erfundene Daten)
         if: failure()
         uses: actions/upload-artifact@v4
