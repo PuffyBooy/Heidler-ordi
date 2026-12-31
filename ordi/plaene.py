@@ -11,7 +11,6 @@ from chairside.db import Transaktion
 from chairside.fehler import Problem, nicht_gefunden
 from chairside.kern import Kern
 from chairside.zeit import ulid
-
 from ordi import kartei
 from ordi.basis import datum, rolle, team
 
