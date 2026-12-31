@@ -1,0 +1,62 @@
+code;name;leiste;gruppe;symbol;zahn;flaechen;abrechnung;farbe;chairside
+Ber;Beratung;oben;;;0;0;K;;
+E;Extraktion;oben;;extraktion;1;0;K;;POS-0020
+A;Anästhesie;oben;;;1;0;K;;POS-0010
+F1;Füllung einflächig;oben;;fuellung;1;1;K;;
+F2;Füllung zweiflächig;oben;;fuellung;1;1;K;;
+FM;Füllung mehrflächig;oben;;fuellung;1;1;K;;
+Hö;Höckerdeckung;oben;;fuellung;1;1;K;;
+K1;Kompositfüllung einflächig;oben;;komposit;1;1;P;;POS-0001
+K2;Kompositfüllung zweiflächig;oben;;komposit;1;1;P;;POS-0002
+KM;Kompositfüllung mehrflächig;oben;;komposit;1;1;P;;POS-0003
+Eck;Eckenaufbau;oben;;komposit;1;1;K;;
+St;Stiftverankerung;oben;;stift;1;0;K;;
+WA;Wurzelbehandlung Amputation;oben;;wurzel;1;0;K;;
+W1;Wurzelbehandlung einkanalig;oben;;wurzel;1;0;K;;
+W2;Wurzelbehandlung zweikanalig;oben;;wurzel;1;0;K;;
+W3;Wurzelbehandlung dreikanalig;oben;;wurzel;1;0;K;;
+WU;Wurzelbehandlung unvollendet;oben;;wurzeloffen;1;0;K;;
+NB;Nachbehandlung;oben;;;0;0;K;;
+Sto;Stomatitisbehandlung;oben;;;0;0;K;gruen;
+ZH;Behandlung empfindlicher Zahnhälse;oben;;;0;0;K;gruen;
+Zst;Zahnsteinentfernung;oben;;;0;0;K;gruen;
+ES;Einschleifen;oben;;;0;0;K;;
+Bst;Bestrahlung;oben;;;0;0;K;;
+Rö;Zahnröntgen;oben;;;1;0;K;;
+Pan;Panoramaröntgen;oben;;;0;0;K;;
+BT;Blutstillung durch Tamponade;unten;;;1;0;K;rot;
+RZ;Entfernung retinierter Zahn;unten;;extraktion;1;0;K;rot;
+Zy;Zystenoperation;unten;;;1;0;K;rot;
+WSR;Wurzelspitzenresektion;unten;;wsr;1;0;K;rot;
+OZ;Operative Zahnentfernung;unten;;extraktion;1;0;K;rot;
+KK;Kieferkammkorrektur;unten;;;0;0;K;rot;
+EK;Einzementieren Krone;unten;;;1;0;K;;
+Kon;Kontrolle;unten;;;0;0;P;gruen;POS-0030
+diag;Diagnose;unten;;;0;0;P;gelb;
+MHyg;Mundhygiene;raster;Priv;;0;0;P;;
+Bl;Bleaching;raster;Priv;;0;0;P;;
+Vers;Fissurenversiegelung;raster;Priv;komposit;1;1;P;;
+PSI;Parodontale Grunduntersuchung;raster;Priv;;0;0;P;;
+Schi;Aufbissschiene;raster;Priv;;0;0;P;gelb;
+VMK;Verblend-Metall-Keramik-Krone;raster;Tech;krone;1;0;P;;
+VKK;Vollkeramikkrone;raster;Tech;krone;1;0;P;;
+VGK;Vollgusskrone;raster;Tech;krone;1;0;P;;
+BrG;Brückenglied;raster;Tech;brueckenglied;1;0;P;;
+Tele;Teleskopkrone;raster;Tech;krone;1;0;P;;
+Prov;Provisorium;raster;Tech;provisorium;1;0;P;;
+Inl;Inlay;raster;Tech;inlay;1;1;P;gelb;
+Onl;Onlay;raster;Tech;inlay;1;1;P;gelb;
+Ven;Veneer;raster;Tech;veneer;1;0;P;gelb;
+TP;Teilprothese;raster;Tech;;0;0;P;;
+TotP;Totalprothese;raster;Tech;;0;0;P;;
+Rep;Prothesenreparatur;raster;Tech;;0;0;P;;
+Impl;Implantat;raster;Chir;implantat;1;0;P;blau;
+ImpA;Implantataufbau;raster;Chir;krone;1;0;P;blau;
+Aug;Augmentation;raster;Chir;;1;0;P;blau;
+SL;Sinuslift;raster;Chir;;0;0;P;blau;
+Naht;Nahtentfernung;raster;Chir;;0;0;P;;
+KFOd;KFO Diagnostik;raster;KFO;;0;0;P;;
+KFOk;KFO Kontrolle;raster;KFO;;0;0;P;;
+KFOb;KFO Bogenwechsel;raster;KFO;;0;0;P;;
+KFOa;KFO Apparat eingesetzt;raster;KFO;;0;0;P;;
+KFOr;KFO Retention;raster;KFO;;0;0;P;;

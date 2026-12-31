@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+node_modules/
+# Patientendaten, Schlüssel und Aufnahmen kommen nie ins Repo
+daten/
+sicherung/
+ordi.toml
+*.db
+*.db-wal
+*.db-shm
+*.bin
+*.wav
+*.key
+*.pem
