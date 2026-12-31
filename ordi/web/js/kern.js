@@ -179,7 +179,7 @@ export const alter = (iso) => {
   const g = alsDatum(iso), n = alsDatum(Z.start.heute);
   return n.getFullYear() - g.getFullYear() - (n.getMonth() < g.getMonth() || (n.getMonth() === g.getMonth() && n.getDate() < g.getDate()) ? 1 : 0);
 };
-export const euro = (cent) => (cent / 100).toLocaleString("de-AT", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: true });
+export const euro = (cent) => ((cent || 0) / 100).toLocaleString("de-AT", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: true });
 /** „1.234,50“ → 123450; leer → null; Unsinn → NaN */
 export function cent(text) {
   const t = String(text).trim().replace(/[€\s]/g, "");

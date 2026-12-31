@@ -2,6 +2,7 @@
 
 - Sprache: Deutsch (Bezeichner, Kommentare, Doku). Beispiele nur mit erfundenen Daten, nie echte Patientendaten. **Das Repo und die Demoseite sind öffentlich.**
 - **Nie ins Repo:** `daten/`, Sicherungen, `ordi.toml`, Schlüssel, Aufnahmen, Exporte aus Softdent.
+- **Branches:** `main` ist der stabile Stand, von dort kommt die Demoseite. Neues auf einem eigenen Branch und per Pull Request gegen `main`.
 - Läuft unter Windows (Server und Arbeitsplätze). `.ps1` mit UTF-8-BOM und tauglich für Windows PowerShell 5.1, `.cmd` nur ASCII.
 - Bedienung orientiert sich an Softdent: F2 bis F10, Eingabezeile, Kürzel. Vor Änderungen `docs/umstieg-von-softdent.md` lesen.
 - Chairside wird nicht kopiert oder geändert, sondern als fester Stand eingebunden (`pyproject.toml`). Neuer Stand: Commit eintragen, `uv lock`, Tests.
