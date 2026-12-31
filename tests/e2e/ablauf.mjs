@@ -149,6 +149,11 @@ await schritt("Chairside aus und wieder ein", async () => {
   await s.keyboard.press("F9"); await s.locator(".spalte.heute .termin", { hasText: "Beispiel Bernd" }).first().click(); await knopf("Akte öffnen", fenster()).waitFor(); assert.equal(await knopf("Aufnahme starten", fenster()).count(), 0); await s.keyboard.press("Escape");
   await s.keyboard.press("F3"); assert.equal(await knopf("Freigaben").count(), 0); await als("ADMIN", "907153"); await knopf("Verwaltung").click(); await bereich.click(); await knopf("Einschalten").click(); await meldung("Chairside ist eingeschaltet"); await s.locator('[data-reiter="chairside"]').waitFor();
 });
+if (demo) await schritt("Umstieg von Softdent", async () => {
+  await knopf("Umstieg von Softdent").click(); await knopf("Beispiellisten verwenden").click(); await s.getByText("Nicht übernommene Zeilen").waitFor(); await bild("umstieg-probe");
+  await knopf("Jetzt übernehmen").click(); await s.getByText("Übernommen. Patient:innen: 2 neu").waitFor(); await bild("umstieg-fertig");
+  await s.keyboard.press("F3"); await s.getByLabel("Patient:innen suchen").fill("501"); await s.locator("tbody tr", { hasText: "Softdent Sabine" }).waitFor(); await s.keyboard.press("Enter"); await zeile("Sonderleistung").waitFor(); await bild("umstieg-kartei");
+});
 await b.close();
 assert.deepEqual(fehler, []);
 console.log("Alles durchgelaufen, keine Fehler in der Konsole.");

@@ -2,10 +2,8 @@ from __future__ import annotations
 
 from datetime import timedelta
 from pathlib import Path
-from typing import Any
 
 from chairside import audit
-
 from ordi import patienten
 from ordi.cli import sichern
 from tests.conftest import Ordi
@@ -129,20 +127,6 @@ def test_paro_dokument(o: Ordi, tmp_path: Path) -> None:
     assert not any(b"PNG" in p.read_bytes() for p in (o.k.daten / "dokumente").rglob("*") if p.is_file())
     ziel = sichern(o.k, tmp_path / "sicherung", 2)
     assert (ziel / "chairside.db").exists() and any((ziel / "dokumente").rglob("*"))
-
-
-def test_import(o: Ordi) -> None:
-    csv = "PatNr;Zuname;Vorname;Geb.Datum;Straße\n500;Größer;Eva;1.2.1970;Weg 1\n1;Doppelt;X;;\n501;;Y;;\n".encode(
-        "cp1252"
-    )
-
-    def lade(probe: str) -> Any:
-        return o.c.post("/api/ordi/import/patienten", files={"datei": ("p.csv", csv)}, data={"probe": probe}, headers=o.admin._kopf()).json()  # fmt: skip
-
-    assert lade("true")["zeilen"] == 1 and o.ruf("GET", "/patienten?suche=eva") == []
-    assert lade("false")["fehler_anzahl"] == 2
-    p = o.ruf("GET", "/patienten?suche=500")[0]
-    assert (p["nachname"], p["geburtsdatum"]) == ("Größer", "1970-02-01")
 
 
 def test_chairside_bis_in_die_kartei(o: Ordi) -> None:

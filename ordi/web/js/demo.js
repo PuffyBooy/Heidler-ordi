@@ -217,6 +217,26 @@ const R = [
   ["GET", "/v1/lernbausteine", () => D.woerter],
   ["POST", "/v1/lernbausteine", (_, w) => { D.woerter.push({ id: id(), wort: w.wort, status: "aktiv" }); return {}; }],
   ["POST", "/v1/lernbausteine/:l/entscheiden", ([l]) => { D.woerter = D.woerter.filter((x) => x.id !== l); return {}; }],
+  // Umstieg: feste Beispielantwort, damit der Ablauf sichtbar ist
+  ["GET", "/ordi/umstieg", () => ({ aerzte: 1, leistung: 0, ohne_preis: D.start.katalog.filter((l) => l.aktiv && l.abrechnung === "P" && !l.preis_cent).length, patient: 0, kartei: 0, termin: 0, dokument: 0, zuletzt: null, ...D.umstieg })],
+  ["POST", "/ordi/umstieg/dateien", (_, f) => {
+    if (!f.getAll("dateien").every((d) => ["Patienten.csv", "Kartei.csv", "Termine.csv"].includes(d.name) && d.size < 40)) nein(409, "demo", "Eigene Dateien liest nur der echte Server. In der Demo bitte die Beispiellisten verwenden");
+    const x = { fehlt: "", geaendert: 0, gleich: 0, entfallen: 0, hinweise: [], fehler: [], fehler_anzahl: 0 }, z = (...n) => Object.fromEntries(n.map((f_, i) => [f_, i]));
+    const alle = {
+      "Patienten.csv": { ...x, art: "patient", neu: 2, zeilen: 2, spalten: ["PatNr", "Nachname", "Vorname", "Geb.Datum", "Mobil"], zuordnung: z("nr", "nachname", "vorname", "geburtsdatum", "mobil"), beispiel: [["501", "Softdent", "Sabine", "12.04.1968", ""], ["502", "Übernahme", "Udo", "03.09.1980", ""]] },
+      "Kartei.csv": { ...x, art: "kartei", neu: 4, zeilen: 5, fehler_anzahl: 1, fehler: ["Zeile 6: Patientennummer 999 wurde noch nicht übernommen"], hinweise: ["Kürzel, die im Leistungskatalog fehlen: XY9. Diese Zeilen kommen als Text. Mit der Leistungsliste dazu werden daraus Leistungen."], spalten: ["PatNr", "Datum", "Zahn", "Fläche", "Code", "Behandlung", "Honorar"], zuordnung: z("nr", "datum", "zahn", "flaechen", "code", "text", "betrag"), beispiel: [["501", "05.03.2024", "36", "MO", "K2", "Füllung", "130,00"], ["501", "05.03.2024", "", "", "XY9", "Sonderleistung", "10,00"]] },
+      "Termine.csv": { ...x, art: "termin", neu: 1, zeilen: 1, spalten: ["PatNr", "Datum", "Von", "Bis", "Raum"], zuordnung: z("nr", "datum", "von", "bis", "raum"), beispiel: [["502", tag(plusTage(D.heute, 1)), "15:00", "15:30", "O1"]] },
+    };
+    const dateien = f.getAll("dateien").map((d) => ({ datei: d.name, ...alle[d.name] })).sort((a, b) => Object.keys(alle).indexOf(a.datei) - Object.keys(alle).indexOf(b.datei));
+    if (D.umstieg) for (const d of dateien) { d.gleich = d.neu; d.neu = 0; } else if (f.get("probe") === "false") {
+      const neu = (nr_, nachname, vorname, geburtsdatum) => { const p = { ...Object.fromEntries(FELDER.map((x_) => [x_, ""])), id: id(), nr: nr_, stand: 1, archiviert: false, svnr_gueltig: null, nachname, vorname, geburtsdatum }; D.patienten.push(p); return p.id; };
+      const a = neu(501, "Softdent", "Sabine", "1968-04-12"), b = neu(502, "Übernahme", "Udo", "1980-09-03"), alt = { quelle: "import", datum: "2024-03-05" };
+      zeile(a, { ...alt, code: "K2", zahn: "36", flaechen: "MO", betrag_cent: 13000 }); zeile(a, { ...alt, art: "text", text: "XY9 · Sonderleistung · Honorar 10,00" }); zeile(b, { ...alt, code: "W1", zahn: "11", betrag_cent: 0 }); zeile(b, { ...alt, code: "Kon", betrag_cent: 5000 });
+      termin({ datum: plusTage(D.heute, 1), von: "15:00", bis: "15:30", raum_id: "R1", behandler_id: null, art_id: "kontrolle", patient_id: b, titel: "Kontrolle", notiz: "", trotzdem: true });
+      D.umstieg = { patient: 2, kartei: 4, termin: 1, zuletzt: jetzt() };
+    }
+    return { probe: f.get("probe") !== "false", dateien, felder: Object.fromEntries(Object.values(alle).map((y) => [y.art, Object.keys(y.zuordnung)]).concat([["leistung", ["code", "name", "preis", "abrechnung"]]])) };
+  }],
   // Verwaltung: ansehen ja, Zugänge ändern nur mit echtem Server
   ["GET", "/v1/benutzer", () => [{ id: "U1", kuerzel: "DR-A", anzeigename: arzt.name, rollen: ["arzt", "admin"], aktiv: true }, { id: "U2", kuerzel: "AS-B", anzeigename: "Assistenz Platzhalter B", rollen: ["assistenz", "verwaltung"], aktiv: true }]],
   ["GET", "/v1/geraete", () => ["Empfang", "Ordination 1", "Büro"].map((name, i) => ({ id: `G${i + 1}`, typ: "mac", name, zuletzt_gesehen: jetzt(), widerrufen: false }))],

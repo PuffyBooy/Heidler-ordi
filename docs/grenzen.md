@@ -8,7 +8,7 @@
 - **Registrierkasse:** Das Programm ist keine Registrierkasse nach RKSV. Bar- und Kartenzahlungen weiterhin in der zertifizierten Kasse bonieren.
 - **Röntgen:** keine Anbindung an Röntgensoftware.
 - Ratenzahlungen, Mahnlauf und Kassabuch.
-- Übernahme der alten Kartei aus Softdent.
+- Übernahme von Zahnstatus, Paro, KFO, Heilkostenplänen und offenen Beträgen aus Softdent. Stammdaten, Kartei, Termine und Dokumente: siehe [Umstieg](umstieg-von-softdent.md).
 
 Diese Teile laufen bis dahin weiter über Softdent.
 

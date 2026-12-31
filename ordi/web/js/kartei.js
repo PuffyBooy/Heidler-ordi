@@ -148,7 +148,7 @@ function karteiZeile(k) {
     h("td", { class: "mitte" }, an(k.abrechnung === "K")), h("td", { class: "mitte" }, an(k.abrechnung === "P")),
     h("td", { class: "mitte", title: k.rechnung_id ? "verrechnet" : null }, k.rechnung_id ? "€" : ""),
     h("td", { class: "datum" }, tag(k.datum)), h("td", {}, k.zahn), h("td", { class: "kuerzel" }, k.art === "status" ? "Stat" : k.code), h("td", {}, k.flaechen),
-    h("td", { class: "text" }, k.art === "status" ? `Altbefund: ${STATUSNAME[k.code]}` : k.text, k.quelle === "chairside" && h("span", { class: "marke", title: "Aus dem freigegebenen Chairside-Eintrag" }, "Chairside"), alt && h("span", { class: "marke" }, k.ersetzt ? "geändert" : "gelöscht")),
+    h("td", { class: "text" }, k.art === "status" ? `Altbefund: ${STATUSNAME[k.code]}` : k.text, k.quelle === "chairside" && h("span", { class: "marke", title: "Aus dem freigegebenen Chairside-Eintrag" }, "Chairside"), k.quelle === "import" && h("span", { class: "marke", title: "Aus Softdent übernommen" }, "Softdent"), alt && h("span", { class: "marke" }, k.ersetzt ? "geändert" : "gelöscht")),
     h("td", { class: "text" }, k.begruendung), h("td", { class: "zahl" }, k.art === "leistung" ? euro(k.betrag_cent) : ""), h("td", {}, k.behandler || k.erstellt_von));
 }
 
@@ -231,7 +231,7 @@ export function planungAnsicht() {
 
 // ── Honorarnote ──────────────────────────────────────────────────────────
 export function honorarnote() {
-  const offen = Z.akte.kartei.filter((k) => k.art === "leistung" && k.abrechnung === "P" && !k.rechnung_id);
+  const offen = Z.akte.kartei.filter((k) => k.art === "leistung" && k.abrechnung === "P" && !k.rechnung_id && k.quelle !== "import"); // Altes ist in Softdent verrechnet
   if (!offen.length) return melde("Es gibt keine offenen Privatleistungen", "fehler");
   const summe = h("b", {});
   const rechne = (d) => { summe.textContent = `${euro(offen.filter((k) => d.querySelector(`[value="${k.id}"]`).checked).reduce((s, k) => s + k.betrag_cent, 0))} €`; };
