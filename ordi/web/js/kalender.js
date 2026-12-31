@@ -155,7 +155,7 @@ export function kalenderAnsicht() {
     return h("button", { class: `termin ${t.stand}${t.patient ? "" : " sperre"}`, draggable: "true", style: { top: `${(b - von) * hoch}px`, height: `${Math.max((u - b) * hoch - 1, 15)}px`, background: farbe[t.art_id] ?? "#cdd9e5" }, title: `${t.von} bis ${t.bis} ${t.patient?.name ?? ""} ${t.titel}${t.notiz ? `\n${t.notiz}` : ""}`,
       onclick: (ev) => { ev.stopPropagation(); terminFenster(t); },
       ondragstart: (ev) => { K.zieh = t; K.griff = ev.clientY - ev.currentTarget.getBoundingClientRect().top; ev.dataTransfer.effectAllowed = "move"; ev.dataTransfer.setData("text/plain", ""); }, ondragend: () => { K.zieh = null; K.griff = 0; } },
-    h("b", {}, t.von), " ", t.patient?.name ?? t.titel, t.patient?.warnhinweis && h("span", { class: "marke rot" }, "!"), smsProblem(t) && h("span", { class: "marke rot", title: smsText(t.sms) }, "SMS"), h("small", {}, t.patient ? `${t.titel}${t.behandler ? ` · ${t.behandler}` : ""}` : t.notiz));
+    h("b", {}, t.von), " ", t.patient?.name ?? t.titel, t.patient?.warnhinweis && h("span", { class: "marke rot", title: "Medizinische Hinweise vorhanden" }, "!"), smsProblem(t) && h("span", { class: "marke rot", title: smsText(t.sms) }, "SMS"), h("small", {}, t.patient ? `${t.titel}${t.behandler ? ` · ${t.behandler}` : ""}` : t.notiz));
   };
   // Überschneidungen nebeneinander zeigen
   const legeAus = (liste) => {

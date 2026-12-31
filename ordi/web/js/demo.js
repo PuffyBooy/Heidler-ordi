@@ -37,10 +37,10 @@ async function starte() {
   Object.assign(D.start.einstellungen, { telefon: "01 000 00 00", sms: true });
   D.start.einstellungen.iban = "AT00 0000 0000 0000 0000";
   const P = (nachname, vorname, geburtsdatum, rest = {}) => { const p = { ...Object.fromEntries(FELDER.map((f) => [f, ""])), id: id(), nr: D.patienten.length + 1, stand: 1, archiviert: false, svnr_gueltig: null, nachname, vorname, geburtsdatum, versicherung: "Platzhalterkasse", ort: "Musterort", mobil: `0664 000 00 ${String(D.patienten.length + 1).padStart(2, "0")}`, sms_einwilligung: plusTage(heute, -30), ...rest }; D.patienten.push(p); return p.id; };
-  const muster = P("Muster", "Anna", "1960-10-01", { allergien: "Platzhalter-Allergie", strasse: "Musterweg 1", plz: "0000", recall_am: plusTage(heute, 90) });
+  const muster = P("Muster", "Anna", "1960-10-01", { allergien: "Platzhalter-Allergie", erkrankungen: "Platzhalter-Erkrankung A\nPlatzhalter-Erkrankung B", medikamente: "Platzhalter-Medikament", strasse: "Musterweg 1", plz: "0000", recall_am: plusTage(heute, 90) });
   const beispiel = P("Beispiel", "Bernd", "1984-03-12", { versicherung: "Privat", recall_am: plusTage(heute, -20) });
   const clara = P("Platzhalter", "Clara", "2015-07-30");
-  const rest = [P("Erfunden", "Emil", "1972-05-05", { warnhinweis: "Demo-Warnhinweis" }), P("Demo", "Doris", "1991-11-23", { sms_einwilligung: "" }), P("Testmann", "Theo", "1955-02-14", { recall_am: plusTage(heute, -3) }), P("Fiktiv", "Franziska", "2001-08-08", { mobil: "" }), P("Ohnename", "Otto", "1948-12-01")];
+  const rest = [P("Erfunden", "Emil", "1972-05-05", { warnhinweis: "Demo-Warnhinweis" }), P("Demo", "Doris", "1991-11-23", { sms_einwilligung: "" }), P("Testmann", "Theo", "1955-02-14", { erkrankungen: "Platzhalter-Erkrankung C", recall_am: plusTage(heute, -3) }), P("Fiktiv", "Franziska", "2001-08-08", { mobil: "" }), P("Ohnename", "Otto", "1948-12-01")];
   const vor = (n) => plusTage(heute, -n);
   const status = (pid, zahn, code, flaechen = "") => zeile(pid, { art: "status", zahn, code, flaechen, datum: vor(400) });
   ["18", "28", "38", "48", "46"].forEach((z) => status(muster, z, "fehlt"));
@@ -152,7 +152,7 @@ function smsLage(t, p) {
   if (wann <= jetzt_) return { status: "gesendet", zeit: wann.toISOString() };
   return t.stand === "geplant" ? { status: "geplant", zeit: wann.toISOString() } : null;
 }
-const kurz = (p) => ({ ...p, telefon: p.mobil || p.telefon, warnhinweis: !!(p.warnhinweis || p.allergien) });
+const kurz = (p) => ({ ...p, telefon: p.mobil || p.telefon, warnhinweis: !!(p.warnhinweis || p.allergien || p.erkrankungen || p.medikamente) });
 const alsTermin = (t) => { const p = D.patienten.find((x) => x.id === t.patient_id); return { ...t, behandler: kuerzelVon(t.behandler_id), patient: p ? { ...kurz(p), name: `${p.nachname} ${p.vorname}` } : null, behandlung: null, sms: p ? smsLage(t, p) : null }; };
 const min = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)), zeit = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 

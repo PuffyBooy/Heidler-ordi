@@ -48,6 +48,7 @@ await schritt("suchen und öffnen", async () => {
   await s.getByLabel("Patient:innen suchen").fill("must an");
   await s.locator("tbody tr", { hasText: "Muster Anna" }).waitFor(); await bild("suche");
   await s.keyboard.press("Enter"); await s.locator("#eingabe").waitFor();
+  for (const t of ["Allergien", "Erkrankungen", "Medikamente"]) await s.locator(".warnung span", { hasText: t }).waitFor();
 });
 await schritt("Eingabezeile", async () => {
   await s.keyboard.type("36 mo K2"); await s.keyboard.press("Enter"); await meldung("K2 eingetragen");

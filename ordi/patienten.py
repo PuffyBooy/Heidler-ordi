@@ -143,12 +143,17 @@ def _norm(s: str) -> str:
     return s
 
 
+def hat_hinweis(d: dict[str, str]) -> bool:
+    """Rotes „!“ in Suche und Kalender. Was es ist, steht in der Akte links oben."""
+    return any(d[f] for f in ("warnhinweis", "allergien", "erkrankungen", "medikamente"))
+
+
 def kurz(r: Any, d: dict[str, str]) -> dict[str, Any]:
     return {
         "id": r["patient_id"], "nr": r["nr"], "nachname": d["nachname"], "vorname": d["vorname"],
         "titel": d["titel"], "geburtsdatum": d["geburtsdatum"], "svnr": d["svnr"], "ort": d["ort"],
         "telefon": d["mobil"] or d["telefon"], "versicherung": d["versicherung"],
-        "warnhinweis": bool(d["warnhinweis"] or d["allergien"]), "recall_am": d["recall_am"],
+        "warnhinweis": hat_hinweis(d), "recall_am": d["recall_am"],
         "archiviert": bool(r["archiviert"]),
     }  # fmt: skip
 

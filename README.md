@@ -17,7 +17,7 @@ Praxissoftware für die Ordination Heidler, im Aufbau an Softdent angelehnt, mit
 | Kartei und Zahnschema | F4 | Leistungen mit Maus oder Kürzel (`36 mo K2`), Text, Historie |
 | Status | F5 | Befund und Altbefund je Zahn |
 | Planung | F6 | Heil- und Kostenpläne, Übernahme in die Kartei |
-| Stammdaten | F7 | Versicherung, Anamnese, Warnhinweise |
+| Stammdaten | F7 | Versicherung, Recall, Warnhinweis, Allergien, Erkrankungen, Medikamente (stehen in jeder Ansicht der Akte links oben) |
 | Finanz | F8 | Honorarnoten, Zahlungen, offene Beträge |
 | Termine | F9 | Tag und Woche je Raum, Warteliste, Status |
 | SMS-Erinnerung | | 26 Stunden vor dem Termin über websms, nur mit Einwilligung. [Einrichten](docs/sms-erinnerung.md) |

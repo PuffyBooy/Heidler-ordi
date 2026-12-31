@@ -16,6 +16,7 @@ const wahlText = () => [...Z.wahl].map(([z, f]) => (f ? `${z} ${f}` : z)).join("
 export function patientenkasten() {
   const { patient: p, konto, kartei } = Z.akte;
   const letzte = kartei.filter((k) => k.art === "leistung" || k.art === "text").at(-1);
+  const medizin = [["Warnhinweis", p.warnhinweis, "dringend"], ["Allergien", p.allergien, "dringend"], ["Erkrankungen", p.erkrankungen, ""], ["Medikamente", p.medikamente, ""]].filter(([, text]) => text);
   return h("section", { class: "pat-kasten", "aria-label": "Patient" },
     h("div", { class: "pat-name" }, h("b", {}, p.nachname.toUpperCase()), h("span", {}, `${p.titel} ${p.vorname}`.trim())),
     h("dl", {},
@@ -23,7 +24,7 @@ export function patientenkasten() {
       h("dt", {}, "L:"), h("dd", {}, letzte ? tag(letzte.datum) : "noch nie"),
       h("dt", {}, "P:"), h("dd", {}, String(p.nr)),
       h("dt", {}, "V:"), h("dd", {}, p.versicherung || "keine Angabe")),
-    (p.warnhinweis || p.allergien) && h("button", { class: "warnung", title: "Stammdaten öffnen", onclick: () => { Z.reiter = "stammdaten"; Z.neuZeichnen(); } }, [p.warnhinweis, p.allergien && `Allergie: ${p.allergien}`].filter(Boolean).join(" · ")),
+    medizin.length > 0 && h("button", { class: "warnung", title: "Stammdaten öffnen", onclick: () => { Z.reiter = "stammdaten"; Z.neuZeichnen(); } }, medizin.map(([titel, text, klasse]) => h("span", { class: klasse }, h("small", {}, titel), text))),
     h("button", { class: "saldo" + (konto.saldo_cent < 0 ? " offen" : ""), title: "Finanz (F8)", onclick: () => { Z.reiter = "finanz"; Z.neuZeichnen(); } }, "N: ", h("b", {}, euro(konto.saldo_cent)), " €"));
 }
 

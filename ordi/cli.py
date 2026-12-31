@@ -87,7 +87,8 @@ def _testdaten(k: Kern) -> None:
     s = Sitzung("test", arzt, TEST_ARZT[0], ["arzt", "admin"], "test", "mac", None, "pin")
     personen = [
         {"nachname": "Muster", "vorname": "Anna", "geburtsdatum": "1960-10-01", "versicherung": "Platzhalterkasse",
-         "strasse": "Musterweg 1", "plz": "0000", "ort": "Musterort", "allergien": "Platzhalter-Allergie"},
+         "strasse": "Musterweg 1", "plz": "0000", "ort": "Musterort", "allergien": "Platzhalter-Allergie",
+         "erkrankungen": "Platzhalter-Erkrankung", "medikamente": "Platzhalter-Medikament"},
         {"nachname": "Beispiel", "vorname": "Bernd", "geburtsdatum": "1984-03-12", "versicherung": "Privat"},
         {"nachname": "Platzhalter", "vorname": "Clara", "geburtsdatum": "2015-07-30", "versicherung": "Platzhalterkasse"},
     ]  # fmt: skip

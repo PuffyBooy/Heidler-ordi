@@ -66,7 +66,7 @@ const GRUPPEN = [
   ["Empfang", "AS-B", [
     ["Kalender und Warteliste", "Termine je Raum, Terminsuche, Verschieben mit der Maus. Im Termin steht der Stand der SMS-Erinnerung", () => R.wechsle("termine")],
     ["Patient:innen suchen", "Name, Geburtsdatum oder Nummer", () => R.wechsle("suche")],
-    ["Stammdaten", "Adresse, Versicherung, Allergien, Recall", akte("stammdaten")],
+    ["Stammdaten", "Adresse, Versicherung, Recall. Allergien, Erkrankungen und Medikamente stehen dann immer links oben", akte("stammdaten")],
     ["Honorarnote und Zahlung", "Konto einer Patientin mit offener Rechnung", akte("finanz")],
     ["Offene Posten und Mahnungen", "Alles, was noch nicht bezahlt ist", () => R.wechsle("finanzverwaltung")],
     ["Tagesliste", "Leistungen des Tages, Kasse und privat", () => R.wechsle("tagesliste")],
