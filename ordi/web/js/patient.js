@@ -13,20 +13,22 @@ export function sucheAnsicht() {
   const lade = async () => {
     const nr = ++laufend;
     const liste = await tun(() => api("GET", `/ordi/patienten?suche=${encodeURIComponent(suchwort)}&archiv=${archiv}`));
-    if (!liste || nr !== laufend) return;
+    if (!liste || nr !== laufend) return false;
     anzahl.textContent = liste.length === 200 ? "erste 200 Treffer" : `${liste.length} Treffer`;
     koerper.replaceChildren(...(liste.length ? liste.map((p, i) => h("tr", { class: i === 0 ? "erste" : "", tabindex: 0, onclick: () => oeffne(p.id), onkeydown: (e) => { if (e.key === "Enter") oeffne(p.id); if (e.key === "ArrowDown") { e.preventDefault(); e.target.nextSibling?.focus(); } if (e.key === "ArrowUp") { e.preventDefault(); (e.target.previousSibling ?? feldSuche).focus(); } } },
       h("td", { class: "zahl" }, p.nr), h("td", {}, h("b", {}, p.nachname), " ", p.vorname, p.warnhinweis && h("span", { class: "marke rot", title: "Warnhinweis oder Allergie" }, "!"), p.archiviert && h("span", { class: "marke" }, "Archiv")), h("td", {}, tag(p.geburtsdatum)), h("td", {}, p.svnr), h("td", {}, p.telefon), h("td", {}, p.ort), h("td", {}, p.versicherung)))
       : [h("tr", {}, h("td", { colspan: 7, class: "leer" }, suchwort ? "Niemand gefunden. Schreibweise prüfen oder neu anlegen." : "Noch keine Patient:innen angelegt."))]));
+    return true;
   };
-  const feldSuche = h("input", { type: "search", value: suchwort, placeholder: "Name, Patientennummer, Geburtsdatum, SVNR oder Telefon", "aria-label": "Patient:innen suchen", oninput: (e) => { suchwort = e.target.value; lade(); }, onkeydown: (e) => {
-    if (e.key === "Enter") koerper.querySelector("tr[tabindex]")?.click();
+  let fertig = lade();
+  const feldSuche = h("input", { type: "search", value: suchwort, placeholder: "Name, Patientennummer, Geburtsdatum, SVNR oder Telefon", "aria-label": "Patient:innen suchen", oninput: (e) => { suchwort = e.target.value; fertig = lade(); }, onkeydown: async (e) => {
+    // erst die Treffer zum getippten Wort abwarten, sonst öffnet schnelles Enter die falsche Person
+    if (e.key === "Enter") { const wort = suchwort; if (await fertig && wort === suchwort && koerper.isConnected) koerper.querySelector("tr[tabindex]")?.click(); }
     if (e.key === "ArrowDown") { e.preventDefault(); koerper.querySelector("tr[tabindex]")?.focus(); }
   } });
-  lade();
   queueMicrotask(() => { if (!document.querySelector("dialog[open]")) feldSuche.select(); });
   return h("div", { class: "ansicht rollen" },
-    h("div", { class: "suchzeile" }, feldSuche, anzahl, h("label", { class: "haken" }, h("input", { type: "checkbox", checked: archiv, onchange: (e) => { archiv = e.target.checked; lade(); } }), "mit Archiv"), h("button", { class: "haupt", onclick: neuePerson }, "Neue Patient:in")),
+    h("div", { class: "suchzeile" }, feldSuche, anzahl, h("label", { class: "haken" }, h("input", { type: "checkbox", checked: archiv, onchange: (e) => { archiv = e.target.checked; fertig = lade(); } }), "mit Archiv"), h("button", { class: "haupt", onclick: neuePerson }, "Neue Patient:in")),
     h("div", { class: "tabelle" }, h("table", { class: "klickbar" }, h("thead", {}, h("tr", {}, ["Nr.", "Name", "Geboren", "SVNR", "Telefon", "Ort", "Versicherung"].map((x) => h("th", {}, x)))), koerper)));
 }
 
