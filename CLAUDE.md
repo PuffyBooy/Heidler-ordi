@@ -9,5 +9,5 @@
 - `chairside/` kennt `ordi/` nicht. Der Schalter „Chairside“ (Einstellung `chairside`) wirkt über `Kern.aufnahme_erlaubt`. Löschfristen laufen auch ausgeschaltet.
 - Vorschläge aus dem Gespräch (`ordi/vorschlaege.py`) schreiben nie von selbst in Akte oder Kalender, immer erst nach einem Klick.
 - Eigene Tabellen heißen `ordi_…`, Migrationen in `ordi/migrationen/`. Einträge werden nie überschrieben: neue Fassung, alte bleibt in der Historie.
-- Die Oberfläche (`ordi/web`) hat keinen Build-Schritt und keine fremden Bibliotheken. Die Demo ist dieselbe Oberfläche, `js/demo.js` ersetzt den Server: neue API-Aufrufe auch dort ergänzen.
+- Die Oberfläche (`ordi/web`) hat keinen Build-Schritt und keine fremden Bibliotheken. Die Demo ist dieselbe Oberfläche, `js/demo.js` ersetzt den Server: neue API-Aufrufe auch dort ergänzen. Neue Bereiche auch in den Rundgang (`js/rundgang.js`), geänderte Rollen in `RECHTE` (`js/demo.js`). Die nachgestellte Einrichtung folgt `windows/*.ps1`, `tests/rundgang.test.mjs` vergleicht die Schritte.
 - **Prüfen vor jedem Push:** `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -q && node --test tests/*.test.mjs`. Ablauf im Browser: `tests/e2e/ablauf.mjs`.

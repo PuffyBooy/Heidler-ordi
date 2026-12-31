@@ -46,6 +46,10 @@ Ollama startet normalerweise erst, wenn sich jemand am Server anmeldet. Damit es
 
 **Noch nicht mit echter Hardware getestet:** Spracherkennung und Sprachmodell unter Windows.
 
+## Läuft die Sicherung?
+
+Verwaltung › Server zeigt die letzte Sicherung und warnt, wenn sie älter als einen Tag ist.
+
 ## Sicherung zurückspielen
 
 1. In der Aufgabenplanung „Ordi Server“ beenden.

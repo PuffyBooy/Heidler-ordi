@@ -11,7 +11,9 @@ function db() {
     r.onerror = () => fehler(r.error);
   });
 }
+let demoGeraet = { id: "G1", name: "Empfang" };
 async function geraet(neu) {
+  if (DEMO) { if (neu !== undefined) demoGeraet = neu; return demoGeraet; }
   const d = await db();
   return new Promise((ok, fehler) => {
     const s = d.transaction("geraet", neu === undefined ? "readonly" : "readwrite").objectStore("geraet");
@@ -34,6 +36,7 @@ export function alsDer(roh) {
 }
 
 async function koppeln(code) {
+  if (DEMO) { const g = await api("POST", "/v1/geraete/koppeln", { code: code.trim().toUpperCase() }); return geraet({ id: g.geraet_id, name: g.name }); }
   const paar = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
   const g = await api("POST", "/v1/geraete/koppeln", { code: code.trim().toUpperCase(), public_key: b64(await crypto.subtle.exportKey("spki", paar.publicKey)) });
   await geraet({ id: g.geraet_id, name: g.name, schluessel: paar.privateKey });
@@ -41,19 +44,17 @@ async function koppeln(code) {
 
 async function anmelden(g, kuerzel, pin) {
   Z.token = null;
+  if (DEMO) return api("POST", "/v1/anmelden/pin", { geraet_id: g.id, kuerzel, pin });
   const { challenge } = await api("POST", "/v1/anmelden/challenge", { geraet_id: g.id });
   const roh = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, g.schluessel, new TextEncoder().encode(`chairside-anmelden|${challenge}`));
   return api("POST", "/v1/anmelden/pin", { geraet_id: g.id, kuerzel, pin, challenge, geraete_signatur: b64(alsDer(roh)) });
 }
 
-const kasten = (...inhalt) => h("main", { class: "anmeldung" }, h("div", { class: "anmelde-kasten" }, h("img", { src: "symbol.svg", alt: "", width: 48, height: 48 }), h("h1", {}, "Heidler Ordination"), inhalt));
+const demoZeile = () => DEMO && h("p", { class: "demo-pins" }, h("b", {}, "Demo mit erfundenen Personen. "), "Alles bleibt in diesem Browser.", h("button", { onclick: () => Z.rundgang() }, "Rundgang durch alle Bereiche"));
+const kasten = (...inhalt) => h("main", { class: "anmeldung" }, demoZeile(), h("div", { class: "anmelde-kasten" }, h("img", { src: "symbol.svg", alt: "", width: 48, height: 48 }), h("h1", {}, "Heidler Ordination"), inhalt));
 
 /** Zeigt Kopplung oder Anmeldung und ruft danach `weiter` auf. */
 export async function anmeldung(wurzel, weiter, hinweis = "") {
-  if (DEMO) {
-    Object.assign(Z, { token: "demo", ich: await api("GET", "/v1/ich") });
-    return weiter();
-  }
   if (!window.isSecureContext) return wurzel.replaceChildren(kasten(h("p", {}, "Bitte über die sichere Adresse (https) öffnen, die bei der Einrichtung angezeigt wurde.")));
   const g = await geraet().catch(() => null);
   if (!g) return zeigeKopplung(wurzel, weiter);
@@ -62,7 +63,8 @@ export async function anmeldung(wurzel, weiter, hinweis = "") {
     if (e.status === 401 || e.status === 403 || e.status === 404) { await geraet(null); return zeigeKopplung(wurzel, weiter, "Dieser Arbeitsplatz ist am Server nicht mehr bekannt. Bitte neu koppeln."); }
     return wurzel.replaceChildren(kasten(h("p", { class: "hinweis" }, `${e.message}.`), h("button", { class: "haupt", onclick: () => anmeldung(wurzel, weiter) }, "Erneut versuchen")));
   }
-  let kuerzel = localStorage.getItem("zuletzt");
+  const pins = DEMO ? await api("GET", "/demo/pins") : [];
+  let kuerzel = DEMO ? "DR-A" : localStorage.getItem("zuletzt");
   if (!personen.some((p) => p.kuerzel === kuerzel)) kuerzel = personen[0]?.kuerzel;
   const pin = h("input", { type: "password", inputmode: "numeric", autocomplete: "off", maxlength: 12, "aria-label": "PIN", placeholder: "PIN", required: true });
   const knopf = h("button", { class: "haupt" }, "Anmelden");
@@ -74,17 +76,24 @@ export async function anmeldung(wurzel, weiter, hinweis = "") {
     knopf.disabled = false;
     if (!r) { pin.value = ""; return pin.focus(); }
     Z.token = r.token; Z.ich = r;
-    localStorage.setItem("zuletzt", kuerzel);
+    if (!DEMO) localStorage.setItem("zuletzt", kuerzel);
     weiter();
-  } }, kacheln, h("div", { class: "zeile" }, pin, knopf)), h("small", {}, `Arbeitsplatz: ${g.name}`)));
+  } }, kacheln, h("div", { class: "zeile" }, pin, knopf)), DEMO && h("p", { class: "test-pins" }, "Test-PINs zum Ausprobieren: ", pins.map(([k, p]) => h("button", { type: "button", onclick: () => { kacheln.querySelector(`[value="${k}"]`)?.click(); pin.value = p; pin.focus(); } }, `${k} ${p}`))), h("small", {}, `Arbeitsplatz: ${g.name}`)));
   pin.focus();
 }
 
-function zeigeKopplung(wurzel, weiter, hinweis = "") {
+/** Demo: so sieht ein neuer Rechner beim ersten Öffnen aus. */
+export async function zeigeNeuenPlatz(wurzel, weiter) {
+  const { code } = await api("GET", "/demo/kopplungscode");
+  await geraet(null);
+  zeigeKopplung(wurzel, weiter, "", code);
+}
+
+function zeigeKopplung(wurzel, weiter, hinweis = "", demoCode = "") {
   const code = h("input", { placeholder: "Kopplungscode", "aria-label": "Kopplungscode", autocomplete: "off", required: true, class: "code-eingabe" });
   wurzel.replaceChildren(kasten(hinweis && h("p", { class: "hinweis" }, hinweis), h("p", {}, "Dieser Arbeitsplatz ist noch nicht gekoppelt. Den Code gibt es am Server oder unter Verwaltung › Arbeitsplätze."), h("form", { class: "zeile", onsubmit: async (e) => {
     e.preventDefault();
     if (await tun(() => koppeln(code.value))) { melde("Arbeitsplatz gekoppelt"); anmeldung(wurzel, weiter); }
-  } }, code, h("button", { class: "haupt" }, "Koppeln"))));
+  } }, code, h("button", { class: "haupt" }, "Koppeln")), demoCode && h("p", { class: "test-pins" }, "Code für diese Demo: ", h("button", { type: "button", onclick: () => { code.value = demoCode; code.focus(); } }, demoCode))));
   code.focus();
 }

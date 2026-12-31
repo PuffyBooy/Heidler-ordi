@@ -36,7 +36,10 @@ export class ApiFehler extends Error {
 export async function api(methode, pfad, daten, optionen = {}) {
   if (DEMO) {
     const { demoApi } = await import("./demo.js");
-    return demoApi(methode, pfad, daten);
+    try { return await demoApi(methode, pfad, daten); } catch (e) {
+      if (e.code === "nicht_angemeldet" && Z.token) Z.sperren("Die Anmeldung ist abgelaufen.");
+      throw e;
+    }
   }
   const kopf = { ...optionen.kopf };
   if (Z.token) kopf.Authorization = `Bearer ${Z.token}`;
@@ -103,6 +106,8 @@ export async function schreibe(methode, pfad, daten, erfolg, optionen) {
 
 /** Schalter aus der Verwaltung. Aus = Software ohne Aufnahmen, Freigaben und Vorschläge. */
 export const chairsideAn = () => Z.start.einstellungen.chairside;
+/** Wer nur Admin ist, verwaltet den Server und sieht keine Patientendaten. */
+export const imTeam = () => hat("arzt", "assistenz", "verwaltung");
 export const hat = (...rollen) => rollen.some((r) => Z.ich?.rollen.includes(r));
 
 // ── Meldungen und Fenster ────────────────────────────────────────────────

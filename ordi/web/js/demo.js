@@ -6,7 +6,8 @@ let D = null, nr = 0;
 const id = () => `D${String(++nr).padStart(5, "0")}`;
 const nein = (status, code, title) => { throw new ApiFehler(status, { code, title }); };
 const jetzt = () => new Date().toISOString();
-const arzt = { id: "U1", kuerzel: "DR-A", name: "Dr. Platzhalter A", arzt: true };
+const vorMin = (n) => new Date(Date.now() - n * 60000).toISOString();
+const SITZUNG_MIN = 60; // wie sitzung_mac_min in chairside/config.py
 const FELDER = ["nachname", "vorname", "titel", "anrede", "geburtsdatum", "svnr", "strasse", "plz", "ort", "land", "telefon", "mobil", "email", "versicherung", "versichert_bei", "zusatzversicherung", "beruf", "hausarzt", "zuweiser", "herkunft", "warnhinweis", "allergien", "medikamente", "erkrankungen", "notiz", "recall_am", "rechnung_an"];
 const klon = (x) => structuredClone(x);
 const leistung = (code) => D.start.katalog.find((l) => l.code === code);
@@ -14,8 +15,13 @@ const leistung = (code) => D.start.katalog.find((l) => l.code === code);
 async function starte() {
   const g = await (await fetch("demo-daten.json")).json();
   const heute = isoTag(new Date());
-  D = { ...g, heute, patienten: [], kartei: [], plaene: [], rechnungen: [], zahlungen: [], termine: [], paro: [], dokumente: [], behandlungen: [], aufgaben: [], vorschlaege: [], woerter: [], einwilligungen: {} };
-  Object.assign(D.start, { version: "Demo", testmodus: true, heute, raeume: [{ id: "R1", name: "O1" }, { id: "R2", name: "O2" }, { id: "R3", name: "O3" }], personen: [arzt, { id: "U2", kuerzel: "AS-B", name: "Assistenz Platzhalter B", arzt: false }] });
+  D = { ...g, heute, patienten: [], kartei: [], plaene: [], rechnungen: [], zahlungen: [], termine: [], paro: [], dokumente: [], codes: [], protokoll: [], sitzung: null, behandlungen: [], aufgaben: [], vorschlaege: [], woerter: [], einwilligungen: {} };
+  Object.assign(D.start, { version: "Demo", testmodus: true, heute, raeume: [{ id: "R1", name: "O1" }, { id: "R2", name: "O2" }, { id: "R3", name: "O3" }] });
+  const U = (id_, kuerzel, anzeigename, rollen) => ({ id: id_, kuerzel, anzeigename, rollen, aktiv: true, pin: Object.fromEntries(g.pins)[kuerzel], fehl: 0, sperre: 0 });
+  D.benutzer = [U("U1", "DR-A", "Dr. Platzhalter A", ["arzt"]), U("U2", "AS-B", "Assistenz Platzhalter B", ["assistenz", "verwaltung"]), U("U3", "ADMIN", "Verwaltungskonto", ["admin"])];
+  D.geraete = ["Empfang", "Ordination 1", "Büro"].map((name, i) => ({ id: `G${i + 1}`, typ: "mac", name, zuletzt_gesehen: vorMin(i * 4), widerrufen: false }));
+  D.geraete.push({ id: "G4", typ: "ipad", name: "iPad Raum 1", zuletzt_gesehen: vorMin(12), widerrufen: false });
+  personenliste();
   D.start.einstellungen.adresse = "Musterstraße 1\n0000 Musterort";
   D.start.einstellungen.iban = "AT00 0000 0000 0000 0000";
   const P = (nachname, vorname, geburtsdatum, rest = {}) => { const p = { ...Object.fromEntries(FELDER.map((f) => [f, ""])), id: id(), nr: D.patienten.length + 1, stand: 1, archiviert: false, svnr_gueltig: null, nachname, vorname, geburtsdatum, versicherung: "Platzhalterkasse", ort: "Musterort", ...rest }; D.patienten.push(p); return p.id; };
@@ -42,6 +48,8 @@ async function starte() {
   T(null, "R2", "10:00", "11:00", "chirurgie", rest[2]); T(null, "R1", "10:15", "11:00", "prothetik", rest[4]); T(null, "R3", "09:00", "09:15", "schmerz", rest[0], { stand: "behandlung", angekommen_am: jetzt() }); T(null, "R1", "12:00", "13:00", "sperre", null, { titel: "Mittagspause" }); T(null, "R3", "14:00", "14:30", "kontrolle", clara);
   for (let n = 0; n < 5; n++) if (n !== w) { T(n, "R1", "08:00", "08:30", "kontrolle", rest[n]); T(n, "R1", "09:00", "10:00", ["behandlung", "prothetik", "chirurgie"][n % 3], rest[(n + 2) % 5]); T(n, "R2", n % 2 ? "08:30" : "09:30", n % 2 ? "09:30" : "10:30", "mundhygiene", rest[(n + 3) % 5]); T(n, "R1", "12:00", "13:00", "sperre", null, { titel: "Mittagspause" }); }
   D.paro.push({ id: id(), patient_id: muster, datum: vor(200), zaehne: { 17: { st: [3, 2, 5, 3, 3, 5], blut: [false, false, true, false, false, true], lock: 0 }, 16: { st: [4, 2, 6, 3, 2, 4], blut: [false, false, true, false, false, false], lock: 1 }, 26: { st: [3, 2, 3, 3, 2, 4], blut: [false, false, false, false, false, true], lock: 0 }, 36: { st: [3, 3, 4, 3, 2, 3], blut: [false, false, true, false, false, false], lock: 0 } } });
+  const P2 = (n, akteur, aktion) => D.protokoll.push({ zeitpunkt: vorMin(n), akteur, aktion });
+  P2(95, "U2", "anmeldung_ok"); P2(93, "U2", "termin_stand"); P2(70, "U1", "anmeldung_ok"); P2(69, "U1", "akte_geoeffnet"); P2(66, "U1", "kartei_eingetragen"); P2(40, "U2", "rechnung_erstellt");
   D.einwilligungen[muster] = { id: id(), umfang: { aufnahme: true } };
 }
 
@@ -61,7 +69,7 @@ function pruefe(w, art) {
 }
 function zeile(pid, w) {
   const art = w.art ?? "leistung", l = leistung(w.code), a = art === "leistung";
-  const z = { id: id(), patient_id: pid, art, datum: w.datum || D.heute, ...pruefe(w, art), abrechnung: a ? w.abrechnung ?? l.abrechnung : null, betrag_cent: a ? w.betrag_cent ?? l.preis_cent : 0, behandler_id: "U1", behandler: "DR-A", quelle: w.quelle ?? "manuell", behandlung_id: w.behandlung_id ?? null, rechnung_id: null, erstellt_von: "DR-A", erstellt_am: jetzt(), storniert: false, ersetzt: false };
+  const z = { id: id(), patient_id: pid, art, datum: w.datum || D.heute, ...pruefe(w, art), abrechnung: a ? w.abrechnung ?? l.abrechnung : null, betrag_cent: a ? w.betrag_cent ?? l.preis_cent : 0, behandler_id: w.behandler_id ?? ichAlsArzt(), behandler: kuerzelVon(w.behandler_id ?? ichAlsArzt()), quelle: w.quelle ?? "manuell", behandlung_id: w.behandlung_id ?? null, rechnung_id: null, erstellt_von: wer()?.kuerzel ?? "DR-A", erstellt_am: jetzt(), storniert: false, ersetzt: false };
   D.kartei.push(z);
   return z.id;
 }
@@ -79,8 +87,48 @@ function rechnung(pid, ids, datum = D.heute) {
 const offen = (r) => (r.storno || r.storniert ? 0 : r.betrag_cent - D.zahlungen.filter((z) => z.rechnung_id === r.id && !z.storniert).reduce((s, z) => s + z.betrag_cent, 0));
 const alsRechnung = (r) => { const o = offen(r); return { ...r, offen_cent: o, status: r.storno ? "Storno" : r.storniert ? "storniert" : o <= 0 ? "bezahlt" : r.faellig_am < D.heute ? "überfällig" : "offen" }; };
 const person = (pid) => D.patienten.find((p) => p.id === pid) ?? nein(404, "nicht_gefunden", "Nicht gefunden");
+function personenliste() { D.start.personen = D.benutzer.filter((b) => b.aktiv).map((b) => ({ id: b.id, kuerzel: b.kuerzel, name: b.anzeigename, arzt: b.rollen.includes("arzt") })).sort((a, b) => a.kuerzel.localeCompare(b.kuerzel)); }
+const wer = () => D.benutzer.find((b) => b.id === D.sitzung?.id);
+const hat = (...rollen) => rollen.some((r) => wer().rollen.includes(r));
+const kuerzelVon = (i) => D.benutzer.find((b) => b.id === i)?.kuerzel ?? "";
+const benutzer = (i) => D.benutzer.find((b) => b.id === i) ?? nein(404, "nicht_gefunden", "Nicht gefunden");
+const gesperrt = (b) => b.sperre > Date.now();
+const notiere = (aktion, akteur = D.sitzung?.id ?? "system") => D.protokoll.push({ zeitpunkt: jetzt(), akteur, aktion });
+function pinFormat(pin) {
+  if (!/^\d{6}$/.test(pin)) nein(422, "pin_ungueltig", "Die PIN muss genau 6 Ziffern haben");
+  if (new Set(pin).size === 1 || "0123456789".includes(pin) || "9876543210".includes(pin)) nein(422, "pin_zu_einfach", "Die PIN ist zu einfach (gleiche Ziffern oder Reihe)");
+}
+/** Zählt und sperrt wie chairside/auth.py: nach 5 Fehlversuchen 5 Minuten, nach 10 bis zum Entsperren. */
+function pinPruefen(b, pin) {
+  if (gesperrt(b)) nein(423, "gesperrt", "Zu viele Fehlversuche, Anmeldung gesperrt");
+  if (b.pin === pin) { b.fehl = 0; b.sperre = 0; return true; }
+  b.fehl++;
+  b.sperre = b.fehl >= 10 ? Infinity : b.fehl % 5 === 0 ? Date.now() + 5 * 60000 : 0;
+  notiere("anmeldung_fehler", b.id);
+  return false;
+}
+function neuerCode(name, typ = "mac") {
+  const zeichen = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", code = [...crypto.getRandomValues(new Uint8Array(10))].map((x) => zeichen[x % 32]).join("");
+  D.codes.push({ code, name, typ, bis: Date.now() + 10 * 60000 });
+  return code;
+}
+const ichBin = (b) => ({ benutzer_id: b.id, kuerzel: b.kuerzel, anzeigename: b.anzeigename, rollen: b.rollen, geraet_id: D.sitzung.geraet, geraet_typ: "mac", raum_id: null });
+
+// Wer was darf, wie am Server: der erste Treffer gilt, null = auch ohne Anmeldung, [] = alle Angemeldeten
+const TEAM = ["arzt", "assistenz", "verwaltung"], BEHANDELN = ["arzt", "assistenz"], ADMIN = ["admin"];
+const RECHTE = [
+  [/ \/(demo\/|v1\/anmelden\/|v1\/geraete\/koppeln$)/, null],
+  [/^GET \/(ordi\/start|v1\/ich|v1\/benutzer|v1\/system\/status)$|\/v1\/abmelden$/, []],
+  [/^PUT \/ordi\/einstellungen|\/ordi\/(umstieg|server|chairside\/offen)|^POST \/v1\/(benutzer|raeume)| \/v1\/(geraete|audit)/, ADMIN],
+  [/^PUT \/ordi\/katalog/, ["admin", "arzt", "verwaltung"]],
+  [/\/v1\/lernbausteine|^DELETE \/ordi\/dokumente|\/freigabe|\/antwort$|^PATCH \/v1\/behandlungen/, ["arzt"]],
+  [/^(POST|PUT|DELETE) \/ordi\/(patienten\/\w+\/(kartei|paro)|kartei)|^(POST|PATCH|DELETE) \/ordi\/(patienten\/\w+\/plaene|plaene|planpositionen)|\/ordi\/test\/|\/v1\/behandlungen/, BEHANDELN],
+  [/./, TEAM],
+];
+/** Was der Server ins Protokoll schreibt, hier nur die wichtigsten Aktionen */
+const PROTOKOLL = [["GET", /\/akte$/, "akte_geoeffnet"], ["POST", /\/kartei$/, "kartei_eingetragen"], ["PUT", /\/ordi\/kartei\//, "kartei_geaendert"], ["DELETE", /\/ordi\/kartei\//, "kartei_geloescht"], ["PUT", /\/ordi\/patienten\/\w+$/, "stammdaten_geaendert"], ["POST", /\/ordi\/patienten$/, "patient_angelegt"], ["POST", /\/plaene$/, "plan_angelegt"], ["POST", /\/rechnungen$/, "rechnung_erstellt"], ["POST", /\/zahlungen$/, "zahlung_gebucht"], ["POST", /\/ordi\/termine$/, "termin_geaendert"], ["PUT", /\/ordi\/termine\//, "termin_geaendert"], ["PUT", /\/einstellungen$/, "einstellungen_geaendert"], ["PUT", /\/katalog\//, "katalog_geaendert"], ["POST", /\/freigabe$/, "freigabe_ok"], ["POST", /\/v1\/benutzer$/, "benutzer_angelegt"], ["POST", /\/pin-zuruecksetzen$/, "benutzer_pin_zurueckgesetzt"], ["POST", /\/entsperren$/, "benutzer_entsperrt"], ["POST", /\/deaktivieren$/, "benutzer_deaktiviert"], ["POST", /\/widerrufen$/, "geraet_widerrufen"], ["POST", /\/v1\/raeume$/, "raum_angelegt"]];
 const kurz = (p) => ({ ...p, telefon: p.mobil || p.telefon, warnhinweis: !!(p.warnhinweis || p.allergien) });
-const alsTermin = (t) => { const p = D.patienten.find((x) => x.id === t.patient_id); return { ...t, behandler: t.behandler_id ? "DR-A" : "", patient: p ? { ...kurz(p), name: `${p.nachname} ${p.vorname}` } : null, behandlung: null }; };
+const alsTermin = (t) => { const p = D.patienten.find((x) => x.id === t.patient_id); return { ...t, behandler: kuerzelVon(t.behandler_id), patient: p ? { ...kurz(p), name: `${p.nachname} ${p.vorname}` } : null, behandlung: null }; };
 const min = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)), zeit = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
 function behandlung(bid) {
@@ -109,11 +157,32 @@ function druck(titel, p, positionen, summe, fuss, mitDatum = true) {
   return `<!doctype html><html lang=de><meta charset=utf-8><title>${x(titel)}</title><style>${D.druck_css}</style><body><div class=kopf><div><b>${x(e.praxis_name)}</b><br><span class=klein>Demo mit erfundenen Daten</span></div><div class="klein rechts">${x(e.adresse).replace("\n", "<br>")}</div></div><div>${x(p.vorname)} ${x(p.nachname)}<br>${x(p.strasse)}<br>${x(p.plz)} ${x(p.ort)}</div><h1>${x(titel)}</h1><p>Datum: ${tag(D.heute)}<br>Patient:in: ${x(p.nachname)} ${x(p.vorname)}, geb. ${tag(p.geburtsdatum)}</p>${positionen ? `<table><tr>${mitDatum ? "<th>Datum</th>" : ""}<th>Zahn</th><th>Leistung</th><th class=z>Honorar</th></tr>${positionen.map((z) => `<tr>${mitDatum ? `<td>${tag(z.datum)}</td>` : ""}<td>${x(z.zahn)} ${x(z.flaechen)}</td><td>${x(z.text)}</td><td class=z>${euro(z.betrag_cent)} €</td></tr>`).join("")}<tr class=summe><td colspan=${mitDatum ? 3 : 2}>Gesamt</td><td class=z>${euro(summe)} €</td></tr></table>` : ""}<p>${x(fuss)}</p></body></html>`;
 }
 
+const KEIN_RECHT = () => nein(403, "rolle_fehlt", "Für diese Aktion fehlt die Berechtigung");
+const DARF = { befund: ["arzt"], plan: BEHANDELN, termin: TEAM };
 const NUR_SERVER = () => nein(409, "demo", "Das gibt es nur mit dem echten Server, nicht in der Demo");
 
 // ── Routen: [Methode, Muster, Funktion(params, daten, query)] ────────────
 const R = [
-  ["GET", "/v1/ich", () => ({ benutzer_id: "U1", kuerzel: "DR-A", anzeigename: arzt.name, rollen: ["arzt", "admin"], geraet_id: "G1", raum_id: null })],
+  // Nur Demo: Hilfen für Anmeldung und Rundgang
+  ["GET", "/demo/pins", () => D.pins],
+  ["GET", "/demo/kopplungscode", () => ({ code: neuerCode("Neuer Arbeitsplatz") })],
+  ["POST", "/v1/geraete/koppeln", (_, w) => {
+    const c = D.codes.find((x) => x.code === w.code && x.bis > Date.now()) ?? nein(403, "kopplungscode_ungueltig", "Kopplungscode ist ungültig, abgelaufen oder schon verwendet");
+    if (c.typ === "ipad") nein(403, "kopplungscode_ungueltig", "Dieser Code ist für ein iPad mit der Chairside-App");
+    D.codes = D.codes.filter((x) => x !== c);
+    const g = { id: id(), typ: c.typ, name: c.name, zuletzt_gesehen: null, widerrufen: false };
+    D.geraete.push(g); notiere("geraet_gekoppelt");
+    return { geraet_id: g.id, name: g.name };
+  }],
+  ["GET", "/v1/anmelden/kacheln", (_, __, q) => { if (!D.geraete.some((g) => g.id === q.get("geraet_id") && !g.widerrufen)) nein(401, "geraet_unbekannt", "Gerät ist nicht gekoppelt oder wurde widerrufen"); return D.start.personen.map((p) => ({ kuerzel: p.kuerzel, anzeigename: p.name })); }],
+  ["POST", "/v1/anmelden/pin", (_, w) => {
+    const b = D.benutzer.find((x) => x.kuerzel === w.kuerzel && x.aktiv), g = D.geraete.find((x) => x.id === w.geraet_id);
+    if (!b || !pinPruefen(b, w.pin)) nein(401, "anmeldung_fehlgeschlagen", "Kürzel oder PIN falsch");
+    D.sitzung = { id: b.id, geraet: g.id, aktiv: Date.now() }; g.zuletzt_gesehen = jetzt(); notiere("anmeldung_ok");
+    return { token: "demo", ...ichBin(b) };
+  }],
+  ["POST", "/v1/abmelden", () => { D.sitzung = null; return {}; }],
+  ["GET", "/v1/ich", () => ichBin(wer())],
   ["GET", "/ordi/start", () => D.start],
   ["PUT", "/ordi/einstellungen", (_, w) => Object.assign(D.start.einstellungen, w)],
   ["PUT", "/ordi/katalog/:c", ([c], w) => { const l = leistung(c); if (l) Object.assign(l, w); else D.start.katalog.push({ code: c, sort: 999, ...w }); return D.start.katalog; }],
@@ -125,7 +194,7 @@ const R = [
   ["PUT", "/ordi/patienten/:p", ([p], w) => { const x = person(p); Object.assign(x, w.daten); x.stand++; return x; }],
   ["GET", "/ordi/patienten/:p/akte", ([p]) => {
     const r = D.rechnungen.filter((x) => x.patient_id === p).map(alsRechnung).reverse();
-    return { patient: person(p), kartei: sortiert(p).filter((k) => !k.storniert && !k.ersetzt), plaene: D.plaene.filter((x) => x.patient_id === p).map((x) => ({ ...x, summe_cent: x.positionen.reduce((s, y) => s + y.betrag_cent, 0) })), konto: { rechnungen: r, zahlungen: D.zahlungen.filter((z) => z.patient_id === p).toReversed(), saldo_cent: -r.reduce((s, x) => s + x.offen_cent, 0) }, termine: D.termine.filter((t) => t.patient_id === p).map(alsTermin).sort((a, b) => (b.datum + b.von).localeCompare(a.datum + a.von)), paro: D.paro.filter((x) => x.patient_id === p).sort((a, b) => b.datum.localeCompare(a.datum)), dokumente: D.dokumente.filter((d) => d.patient_id === p), einwilligung: D.einwilligungen[p] ?? null, behandlungen: D.behandlungen.filter((b) => b.patient_id === p).map((b) => status(behandlung(b.id))).reverse(), chairside: D.start.einstellungen.chairside, vorschlaege: D.start.einstellungen.chairside ? D.vorschlaege.filter((v) => v.patient_id === p) : [] };
+    return { patient: person(p), kartei: sortiert(p).filter((k) => !k.storniert && !k.ersetzt), plaene: D.plaene.filter((x) => x.patient_id === p).map((x) => ({ ...x, summe_cent: x.positionen.reduce((s, y) => s + y.betrag_cent, 0) })), konto: { rechnungen: r, zahlungen: D.zahlungen.filter((z) => z.patient_id === p).toReversed(), saldo_cent: -r.reduce((s, x) => s + x.offen_cent, 0) }, termine: D.termine.filter((t) => t.patient_id === p).map(alsTermin).sort((a, b) => (b.datum + b.von).localeCompare(a.datum + a.von)), paro: D.paro.filter((x) => x.patient_id === p).sort((a, b) => b.datum.localeCompare(a.datum)), dokumente: D.dokumente.filter((d) => d.patient_id === p), einwilligung: D.einwilligungen[p] ?? null, behandlungen: D.behandlungen.filter((b) => b.patient_id === p).map((b) => status(behandlung(b.id))).reverse(), chairside: D.start.einstellungen.chairside, vorschlaege: D.start.einstellungen.chairside ? D.vorschlaege.filter((v) => v.patient_id === p).map((v) => ({ ...v, darf: hat(...DARF[v.art]) })) : [] };
   }],
   ["GET", "/ordi/patienten/:p/kartei", ([p]) => sortiert(p)],
   ["POST", "/ordi/patienten/:p/kartei", ([p], w) => { w.zeilen.forEach((z) => pruefe(z, z.art ?? "leistung")); return { ids: w.zeilen.map((z) => zeile(p, z)) }; }],
@@ -188,7 +257,7 @@ const R = [
   }],
   ["POST", "/v1/behandlungen/:b/freigabe/challenge", ([b]) => ({ challenge: "demo", entwurf_version: behandlung(b).version })],
   ["POST", "/v1/behandlungen/:b/freigabe", ([b], w) => {
-    if (!/^\d{4,}$/.test(w.pin)) nein(401, "pin_falsch", "In der Demo gilt jede PIN mit mindestens 4 Ziffern");
+    if (!pinPruefen(wer(), w.pin)) nein(401, "pin_falsch", D.pins.some(([k, p]) => k === wer().kuerzel && p === wer().pin) ? `PIN falsch. In der Demo gilt ${wer().pin}` : "PIN falsch");
     const x = behandlung(b);
     zeile(x.patient_id, { art: "text", text: karteitext(x.inhalt), quelle: "chairside", behandlung_id: x.id });
     for (const l of x.leistungen.filter((y) => y.status !== "gestrichen")) {
@@ -197,7 +266,7 @@ const R = [
     }
     for (const a of x.inhalt.aufgaben) D.aufgaben.push({ id: id(), art: a.art, text: a.text, frist: a.frist, status: "offen", patient: { id: x.patient_id, anzeigename: `${person(x.patient_id).nachname} ${person(x.patient_id).vorname}` } });
     // Regeln laufen nur am Server; hier dieselben Vorschläge, einmal beim Bauen der Demo abgeleitet
-    D.vorschlaege.push(...D.vorlage.map(({ tage, ...v }) => ({ ...klon(v), id: id(), patient_id: x.patient_id, datum: D.heute, darf: true, ...(v.art === "termin" ? { behandler_id: "U1", von: plusTage(D.heute, tage), bis: plusTage(D.heute, tage) } : {}) })));
+    D.vorschlaege.push(...D.vorlage.map(({ tage, ...v }) => ({ ...klon(v), id: id(), patient_id: x.patient_id, datum: D.heute, ...(v.art === "termin" ? { behandler_id: "U1", von: plusTage(D.heute, tage), bis: plusTage(D.heute, tage) } : {}) })));
     x.status = "abgeschlossen";
     return { status: status(x) };
   }],
@@ -205,6 +274,7 @@ const R = [
   ["GET", "/ordi/chairside/offen", () => ({ entwuerfe: D.behandlungen.filter((b) => !["abgebrochen", "abgeschlossen"].includes(b.status)).length, vorschlaege: D.vorschlaege.length, aufgaben: D.aufgaben.filter((a) => a.status === "offen").length })],
   ["POST", "/ordi/vorschlaege/:v/annehmen", ([v], w) => {
     const x = D.vorschlaege.find((y) => y.id === v) ?? nein(409, "schon_erledigt", "Über diesen Vorschlag wurde schon entschieden"), p = x.patient_id;
+    if (!hat(...DARF[x.art])) KEIN_RECHT();
     if (x.art === "befund") { if (!w.status.zahn) nein(422, "status_ungueltig", "Zahnstatus braucht einen Zahn und einen bekannten Befund"); zeile(p, { ...w.status, art: "status" }); }
     if (x.art === "plan") { w.positionen.forEach((y) => pruefe(y, "plan")); const plan = neuerPlan(p, `Aus Gespräch vom ${tag(x.datum)}`); w.positionen.forEach((y) => position(plan, y)); }
     if (x.art === "termin") { termin({ titel: D.start.terminarten.find((a) => a.id === w.termin.art_id).name, ...w.termin, patient_id: p }); D.aufgaben.filter((a) => a.art === "termin" && a.patient.id === p).forEach((a) => { a.status = "erledigt"; }); }
@@ -237,14 +307,25 @@ const R = [
     }
     return { probe: f.get("probe") !== "false", dateien, felder: Object.fromEntries(Object.values(alle).map((y) => [y.art, Object.keys(y.zuordnung)]).concat([["leistung", ["code", "name", "preis", "abrechnung"]]])) };
   }],
-  // Verwaltung: ansehen ja, Zugänge ändern nur mit echtem Server
-  ["GET", "/v1/benutzer", () => [{ id: "U1", kuerzel: "DR-A", anzeigename: arzt.name, rollen: ["arzt", "admin"], aktiv: true }, { id: "U2", kuerzel: "AS-B", anzeigename: "Assistenz Platzhalter B", rollen: ["assistenz", "verwaltung"], aktiv: true }]],
-  ["GET", "/v1/geraete", () => ["Empfang", "Ordination 1", "Büro"].map((name, i) => ({ id: `G${i + 1}`, typ: "mac", name, zuletzt_gesehen: jetzt(), widerrufen: false }))],
+  // Verwaltung
+  ["GET", "/v1/benutzer", () => D.benutzer.map(({ pin, fehl, sperre, ...b }) => ({ ...b, gesperrt: sperre > Date.now() })).sort((a, b) => a.kuerzel.localeCompare(b.kuerzel))],
+  ["POST", "/v1/benutzer", (_, w) => { if (!w.rollen.length) nein(422, "rolle_ungueltig", "Bitte mindestens eine Rolle wählen"); pinFormat(w.pin); if (D.benutzer.some((b) => b.kuerzel === w.kuerzel)) nein(409, "kuerzel_vergeben", "Dieses Kürzel gibt es schon"); const b = { id: id(), aktiv: true, fehl: 0, sperre: 0, ...w }; D.benutzer.push(b); personenliste(); return { id: b.id }; }],
+  ["POST", "/v1/benutzer/:b/pin-zuruecksetzen", ([b], w) => { pinFormat(w.pin); Object.assign(benutzer(b), { pin: w.pin, fehl: 0, sperre: 0 }); return {}; }],
+  ["POST", "/v1/benutzer/:b/entsperren", ([b]) => { Object.assign(benutzer(b), { fehl: 0, sperre: 0 }); return {}; }],
+  ["POST", "/v1/benutzer/:b/deaktivieren", ([b]) => { if (b === D.sitzung.id) nein(409, "nicht_sich_selbst", "Man kann sich nicht selbst deaktivieren"); benutzer(b).aktiv = false; personenliste(); return {}; }],
+  ["GET", "/v1/geraete", () => D.geraete],
+  ["POST", "/v1/geraete/kopplungscode", (_, w) => { if (w.typ === "ipad" && !w.raum_id) nein(422, "raum_fehlt", "Ein iPad gehört immer zu einem Raum"); return { code: neuerCode(w.name, w.typ) }; }],
+  ["POST", "/v1/geraete/:g/widerrufen", ([g]) => { D.geraete.find((x) => x.id === g).widerrufen = true; return {}; }],
   ["POST", "/v1/raeume", (_, w) => { D.start.raeume.push({ id: id(), name: w.name }); return {}; }],
-  ["GET", "/v1/system/status", () => ({ platte_frei_prozent: 80, modelle: { llm: "Demo", asr: "Demo" }, zertifikat_laeuft_ab: null, tote_jobs: 0 })],
+  ["GET", "/v1/system/status", () => ({ platte_frei_prozent: 80, modelle: { llm: "Beispielantwort", asr: "Beispielgespräch" }, zertifikat_laeuft_ab: plusTage(D.heute, 312), tote_jobs: 0 })],
   ["GET", "/v1/audit/pruefen", () => ({ ok: true })],
+  ["GET", "/v1/audit", (_, __, q) => D.protokoll.toReversed().slice(0, Number(q.get("limit")))],
+  ["GET", "/ordi/server", () => ({ rechner: "ORDI-SERVER", port: 8443, gestartet: vorMin(3 * 1440 + 95), datenbank_mb: 48.2, sicherung: { ziel: "C:\\OrdiSicherung", anzahl: 30, zuletzt: letzteSicherung().toISOString(), aktuell: true } })],
 ].map(([m, p, f]) => [m, new RegExp(`^${p.replace(/:\w+/g, "([^/]+)")}$`), f]);
 
+const letzteSicherung = () => { const t = new Date(); t.setHours(20, 30, 0, 0); if (t > new Date()) t.setDate(t.getDate() - 1); return t; };
+/** Behandler:in einer neuen Zeile: wer als Ärztin oder Arzt angemeldet ist. Beispieldaten entstehen ohne Anmeldung. */
+const ichAlsArzt = () => (!wer() ? "U1" : hat("arzt") ? wer().id : null);
 const sortiert = (p) => D.kartei.filter((k) => k.patient_id === p).sort((a, b) => a.datum.localeCompare(b.datum) || a.id.localeCompare(b.id));
 function aenderbar(k) { const z = D.kartei.find((x) => x.id === k); if (z.rechnung_id) nein(409, "verrechnet", "Die Leistung ist verrechnet. Zuerst die Honorarnote stornieren"); return z; }
 function termin(w, tid) {
@@ -261,9 +342,15 @@ let bereit = null;
 export async function demoApi(methode, pfad, daten) {
   await (bereit ??= starte());
   const [p, q] = pfad.split("?");
+  const rollen = RECHTE.find(([r]) => r.test(`${methode} ${p}`))[1];
+  if (rollen) {
+    if (!wer()?.aktiv || Date.now() - D.sitzung.aktiv > SITZUNG_MIN * 60000 || D.geraete.find((g) => g.id === D.sitzung.geraet)?.widerrufen) { D.sitzung = null; nein(401, "nicht_angemeldet", "Bitte neu anmelden"); }
+    D.sitzung.aktiv = Date.now();
+    if (rollen.length && !hat(...rollen)) KEIN_RECHT();
+  }
   for (const [m, muster, f] of R) {
     const t = m === methode && p.match(muster);
-    if (t) { const e = f(t.slice(1).map(decodeURIComponent), daten, new URLSearchParams(q)); return e instanceof Blob ? e : klon(e); }
+    if (t) { const e = f(t.slice(1).map(decodeURIComponent), daten, new URLSearchParams(q)); const a = PROTOKOLL.find(([x, r]) => x === methode && r.test(p)); if (a) notiere(a[2]); return e instanceof Blob ? e : klon(e); }
   }
   return NUR_SERVER();
 }

@@ -28,14 +28,20 @@ const fenster = () => s.locator("dialog[open]").last();
 const zeile = (t) => s.locator("#kartei-tabelle tbody tr", { hasText: t });
 
 await s.goto(url);
-if (!demo) {
-  await schritt("koppeln", async () => { await s.getByLabel("Kopplungscode").fill(code); await knopf("Koppeln").click(); await s.getByLabel("PIN").waitFor(); });
-  await schritt("falsche PIN, dann richtige", async () => {
-    await s.getByText("DR-A").click();
-    await s.getByLabel("PIN").fill("111111"); await s.keyboard.press("Enter"); await s.locator(".meldung.fehler").waitFor();
-    await s.getByLabel("PIN").fill("482916"); await bild("anmeldung"); await s.keyboard.press("Enter");
-  });
-}
+if (demo) await schritt("Einrichtung ansehen und koppeln", async () => {
+  await bild("anmeldung"); await knopf("Rundgang durch alle Bereiche").click(); await s.getByRole("heading", { name: "Rundgang" }).waitFor(); await bild("rundgang");
+  await s.locator(".stationen button", { hasText: "Server einrichten" }).click(); await bild("server-starten"); await knopf("server-einrichten.cmd").click(); await knopf("Ja").click();
+  await s.getByText("Für die anderen Rechner den Ordner kopieren").waitFor(); await bild("server-konsole"); await knopf("Weiter").click(); await s.getByText("Ordi Sicherung").waitFor(); await bild("server-laeuft");
+  await knopf("Weiter").click(); await knopf("Weiter").click(); await knopf("arbeitsplatz-einrichten.cmd").click(); await s.getByText("Verbindung zum Server geprüft.").waitFor(); await knopf("Weiter").click(); await bild("desktop");
+  await knopf("Ordination Heidler").click(); await s.getByLabel("Kopplungscode").fill("FALSCH"); await knopf("Koppeln").click(); await meldung("Kopplungscode ist ungültig");
+  await s.locator(".test-pins button").click(); await bild("koppeln"); await knopf("Koppeln").click(); await s.getByText("Arbeitsplatz: Neuer Arbeitsplatz").waitFor();
+});
+else await schritt("koppeln", async () => { await s.getByLabel("Kopplungscode").fill(code); await knopf("Koppeln").click(); await s.getByLabel("PIN").waitFor(); });
+await schritt("falsche PIN, dann richtige", async () => {
+  await s.getByText("DR-A", { exact: true }).click();
+  await s.getByLabel("PIN").fill("111111"); await s.keyboard.press("Enter"); await s.locator(".meldung.fehler").waitFor();
+  await s.getByLabel("PIN").fill("482916"); await bild("pin"); await s.keyboard.press("Enter");
+});
 await schritt("suchen und öffnen", async () => {
   await s.getByLabel("Patient:innen suchen").fill("must an");
   await s.locator("tbody tr", { hasText: "Muster Anna" }).waitFor(); await bild("suche");
@@ -139,8 +145,8 @@ await schritt("Listen", async () => {
   for (const t of ["Freigaben", "Aufgaben", "Recall-Liste", "Kurzhilfe"]) { await knopf(t).click(); await fenster().waitFor(); await s.keyboard.press("Escape"); }
   await knopf("Verwaltung").click(); await knopf("Leistungen und Preise").click(); await s.locator("tr", { hasText: "Vollkeramikkrone" }).waitFor(); await bild("leistungen");
 });
+const als = async (wer, pin) => { await s.keyboard.press("F3"); await knopf("Abmelden").click(); await s.getByText(wer, { exact: true }).click(); await s.getByLabel("PIN").fill(pin); await s.keyboard.press("Enter"); };
 await schritt("Chairside aus und wieder ein", async () => {
-  const als = async (wer, pin) => { if (demo) return; await s.keyboard.press("F3"); await knopf("Abmelden").click(); await s.getByText(wer, { exact: true }).click(); await s.getByLabel("PIN").fill(pin); await s.keyboard.press("Enter"); };
   await als("ADMIN", "907153"); await knopf("Verwaltung").click();
   const bereich = knopf("Chairside", s.locator(".verwaltung nav"));
   await bereich.click(); await knopf("Ausschalten").waitFor(); await bild("schalter"); await knopf("Ausschalten").click(); await fenster().waitFor(); await bild("ausschalten"); await knopf("Ausschalten", fenster()).click(); await meldung("Chairside ist ausgeschaltet");
@@ -152,7 +158,28 @@ await schritt("Chairside aus und wieder ein", async () => {
 if (demo) await schritt("Umstieg von Softdent", async () => {
   await knopf("Umstieg von Softdent").click(); await knopf("Beispiellisten verwenden").click(); await s.getByText("Nicht übernommene Zeilen").waitFor(); await bild("umstieg-probe");
   await knopf("Jetzt übernehmen").click(); await s.getByText("Übernommen. Patient:innen: 2 neu").waitFor(); await bild("umstieg-fertig");
-  await s.keyboard.press("F3"); await s.getByLabel("Patient:innen suchen").fill("501"); await s.locator("tbody tr", { hasText: "Softdent Sabine" }).waitFor(); await s.keyboard.press("Enter"); await zeile("Sonderleistung").waitFor(); await bild("umstieg-kartei");
+  await als("DR-A", "482916"); await s.getByLabel("Patient:innen suchen").fill("501"); await s.locator("tbody tr", { hasText: "Softdent Sabine" }).waitFor(); await s.keyboard.press("Enter"); await zeile("Sonderleistung").waitFor(); await bild("umstieg-kartei");
+});
+await schritt("Rollen, Sperre und Server", async () => {
+  const an = async (wer, pin) => { await s.locator(".kacheln").getByText(wer, { exact: true }).click(); await s.getByLabel("PIN").fill(pin); await s.keyboard.press("Enter"); };
+  await s.keyboard.press("F3"); await knopf("Abmelden").click();
+  await an("AS-B", "735104"); await s.locator(".reiter").waitFor(); await s.keyboard.press("F3"); await knopf("Verwaltung").click(); assert.equal(await knopf("Personen").count(), 0);
+  await knopf("Abmelden").click(); for (let i = 0; i < 5; i++) { await an("AS-B", "111112"); await meldung("Kürzel oder PIN falsch"); await s.locator(".meldung").evaluate((e) => e.remove()); } await an("AS-B", "735104"); await meldung("Anmeldung gesperrt"); await bild("gesperrt");
+  await an("ADMIN", "907153"); await knopf("Personen").click(); await bild("personen"); await knopf("Entsperren").click(); await meldung("Entsperrt");
+  await knopf("Neue Person").click(); const f = fenster(); await f.getByLabel("Name").fill("Assistenz Platzhalter C"); await f.getByLabel("Kürzel").fill("as-c"); await f.getByLabel("PIN (6 Ziffern)").fill("604815"); await f.getByLabel("Assistenz", { exact: true }).check(); await knopf("Anlegen", f).click(); await s.getByRole("cell", { name: "AS-C" }).waitFor();
+  await knopf("Arbeitsplätze").click(); await knopf("Neuer Arbeitsplatz").click(); await fenster().getByLabel("Name").fill("Labor"); await knopf("Code erzeugen", fenster()).click(); await s.locator(".gross-code").waitFor(); await bild("kopplungscode"); await s.keyboard.press("Escape");
+  await knopf("Server").click(); await s.getByRole("heading", { name: "Protokoll" }).waitFor(); await bild("server"); await s.getByRole("cell", { name: "Person entsperrt" }).first().waitFor(); await knopf("Protokoll prüfen").click(); await meldung("lückenlos");
+  await knopf("Abmelden").click(); await an("AS-C", "604815"); await s.getByLabel("Patient:innen suchen").waitFor();
+});
+if (demo) await schritt("Rundgang: jede Station", async () => {
+  const oeffne = async () => { if (await knopf("Rundgang").count()) await knopf("Rundgang").click(); else await knopf("Rundgang durch alle Bereiche").click(); await s.locator(".stationen").waitFor(); };
+  await oeffne(); const n = await s.locator(".stationen button").count(); assert.ok(n >= 28);
+  for (let i = 0; i < n; i++) {
+    const k = s.locator(".stationen button").nth(i), t = await k.locator("b").textContent(); await k.click(); await s.locator(".rundgang").waitFor({ state: "detached" });
+    await s.waitForTimeout(150); assert.equal(await s.locator(".meldung.fehler").count(), 0, t); assert.ok((await s.locator("#app").textContent()).length > 80, t);
+    if (await s.locator("dialog[open]").count()) await s.keyboard.press("Escape");
+    await oeffne();
+  }
 });
 await b.close();
 assert.deepEqual(fehler, []);

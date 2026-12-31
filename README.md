@@ -6,7 +6,7 @@ Praxissoftware für die Ordination Heidler, im Aufbau an Softdent angelehnt, mit
 
 ## Ausprobieren
 
-- **Im Browser:** <https://puffybooy.github.io/Heidler-ordi/> (alle Daten erfunden, nichts wird gespeichert)
+- **Im Browser:** <https://puffybooy.github.io/Heidler-ordi/> (alle Daten erfunden, nichts wird gespeichert). Der Rundgang zeigt jeden Bereich, auch Anmeldung, Verwaltung und die Einrichtung des Servers; Test-PINs stehen auf der Anmeldeseite
 - **Am Windows-Rechner:** Repo als ZIP laden, entpacken, `windows\ausprobieren.cmd` doppelklicken. Adresse, Kopplungscode und Test-PINs stehen im Fenster. Edge warnt im Testmodus vor dem Zertifikat: „Erweitert“, dann „Weiter“.
 
 ## Was drin ist
