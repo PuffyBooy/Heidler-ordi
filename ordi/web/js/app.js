@@ -1,5 +1,5 @@
 // Rahmen: Reiter, F-Tasten, linke Spalte, Statuszeile.
-import { DEMO, Z, akteLaden, api, chairsideAn, fenster, frage, h, hat, tag, tun, wochentag } from "./kern.js";
+import { DEMO, Z, akteLaden, api, chairsideAn, fenster, frage, h, hat, imTeam, tag, tun, wochentag } from "./kern.js";
 import { anmeldung } from "./anmeldung.js";
 import { linkeSpalte, patientenkasten, planungAnsicht, zahnschemaAnsicht } from "./kartei.js";
 import { dokumenteAnsicht, finanzAnsicht, kfoAnsicht, paroAnsicht, patTermineAnsicht, stammdatenAnsicht, sucheAnsicht } from "./patient.js";
@@ -22,6 +22,7 @@ let schmutzig = false;
 
 async function wechsle(ziel) {
   const r = REITER.find(([k]) => k === ziel);
+  if (!imTeam()) ziel = "verwaltung";
   if (r?.[3] && !Z.pid) ziel = "suche";
   if (schmutzig && Z.reiter === "stammdaten" && ziel !== "stammdaten") {
     return frage("Änderungen verwerfen?", "Die Stammdaten sind noch nicht gespeichert.", "Verwerfen", () => { schmutzig = false; wechsle(ziel); });
@@ -37,9 +38,9 @@ async function wechsle(ziel) {
 function linksAllgemein() {
   const k = (t, fn, klasse = "") => h("button", { class: `breit dunkel ${klasse}`, onclick: fn }, t);
   return [Z.akte && patientenkasten(),
-    k("Verwaltung", () => wechsle("verwaltung")), k("Finanzverwaltung", () => wechsle("finanzverwaltung")), k("Tagesliste", () => wechsle("tagesliste")), k("Recall-Liste", recallFenster),
-    chairsideAn() && k("Freigaben", freigabenFenster, "gruen"), chairsideAn() && hat("arzt", "assistenz", "verwaltung") && k("Aufgaben", aufgabenFenster, "gruen"), k("Kurzhilfe", hilfe),
-    h("span", { class: "fueller" }), !DEMO && k("Abmelden", abmelden, "rot")];
+    k("Verwaltung", () => wechsle("verwaltung")), imTeam() && [k("Finanzverwaltung", () => wechsle("finanzverwaltung")), k("Tagesliste", () => wechsle("tagesliste")), k("Recall-Liste", recallFenster)],
+    chairsideAn() && imTeam() && k("Freigaben", freigabenFenster, "gruen"), chairsideAn() && imTeam() && k("Aufgaben", aufgabenFenster, "gruen"), k("Kurzhilfe", hilfe),
+    h("span", { class: "fueller" }), k("Abmelden", abmelden, "rot")];
 }
 
 function hilfe() {
@@ -53,7 +54,7 @@ async function abmelden() {
 }
 
 function zeichne() {
-  if (!Z.token) return;
+  if (!Z.token || Z.imRundgang) return;
   if (Z.reiter === "chairside" && !chairsideAn()) Z.reiter = "zahnschema";
   // Rollposition der aktuellen Ansicht behalten
   const alt = wurzel.querySelector(".ansicht, .kal-rahmen"), oben = alt?.dataset.reiter === Z.reiter ? [wurzel.querySelector(".kal-rahmen")?.scrollTop, alt.scrollTop] : null;
@@ -64,8 +65,8 @@ function zeichne() {
   const aktiv = Z.reiter === "zahnschema" && Z.modus === "status" ? "status" : Z.reiter;
   const links = ["zahnschema", "planung"].includes(Z.reiter) ? linkeSpalte() : Z.reiter === "termine" ? kalenderLinks() : Z.akte && REITER.find(([k]) => k === Z.reiter)?.[3] ? linkeSpalte() : linksAllgemein();
   wurzel.replaceChildren(...[
-    DEMO && h("div", { class: "demo-band" }, "Demo mit erfundenen Daten. Alles bleibt in diesem Browser, Neuladen setzt zurück."),
-    h("nav", { class: "reiter", "aria-label": "Hauptbereiche" }, reiter().map(([k, t, taste, person]) => h("button", { class: k === aktiv ? "an" : "", "aria-current": k === aktiv ? "page" : null, "data-reiter": k, disabled: person && !Z.pid, onclick: () => wechsle(k) }, t, taste && h("small", {}, taste), k === "chairside" && Z.akte?.vorschlaege.length > 0 && h("small", { class: "zaehler", title: "Offene Vorschläge aus dem Gespräch" }, Z.akte.vorschlaege.length))), aufnahmeLeiste()),
+    DEMO && h("div", { class: "demo-band" }, "Demo mit erfundenen Daten, Neuladen setzt zurück. ", h("button", { onclick: () => Z.rundgang() }, "Rundgang"), h("button", { onclick: abmelden }, "Person wechseln")),
+    h("nav", { class: "reiter", "aria-label": "Hauptbereiche" }, reiter().map(([k, t, taste, person]) => h("button", { class: k === aktiv ? "an" : "", "aria-current": k === aktiv ? "page" : null, "data-reiter": k, disabled: (person && !Z.pid) || !imTeam(), onclick: () => wechsle(k) }, t, taste && h("small", {}, taste), k === "chairside" && Z.akte?.vorschlaege.length > 0 && h("small", { class: "zaehler", title: "Offene Vorschläge aus dem Gespräch" }, Z.akte.vorschlaege.length))), aufnahmeLeiste()),
     h("div", { class: "haupt" }, h("aside", { class: "links", "aria-label": "Werkzeuge" }, links), ansicht),
     h("footer", { class: "statuszeile" }, h("span", {}, Z.start.einstellungen.praxis_name), h("span", {}, `${wochentag(Z.start.heute)} ${tag(Z.start.heute)}`), h("span", {}, `Benutzer: ${Z.ich.kuerzel}`), Z.start.testmodus && !DEMO && h("span", { class: "marke rot" }, "Testmodus"), h("span", { class: "fueller" }), h("span", {}, `Version ${Z.start.version}`)),
   ].filter(Boolean));
@@ -87,13 +88,14 @@ async function weiter() {
   if (!(await tun(startNeu))) return;
   if (letzter && letzter !== Z.ich.benutzer_id) { Z.pid = null; Z.akte = null; Z.reiter = "suche"; }
   letzter = Z.ich.benutzer_id;
+  if (!imTeam()) Z.reiter = "verwaltung";
   if (Z.pid) await tun(() => akteLaden());
   zeichne();
 }
 
 document.addEventListener("keydown", (e) => {
   const r = e.key.length > 1 && !e.ctrlKey && !e.altKey && !e.shiftKey && REITER.find((x) => x[2] === e.key);
-  if (!Z.token || !r) return;
+  if (!Z.token || Z.imRundgang || !r) return;
   e.preventDefault();
   if (!document.querySelector("dialog[open]")) wechsle(r[0]);
 });
@@ -105,5 +107,12 @@ setInterval(async () => {
   const jetzt = new Date().toLocaleDateString("sv-SE");
   if (jetzt !== Z.start.heute && !document.querySelector("dialog[open]")) { await tun(startNeu); zeichne(); }
 }, 60000);
+
+// Nur Demo: Übersicht aller Bereiche samt nachgestellter Einrichtung
+Z.rundgang = async () => {
+  const { rundgang } = await import("./rundgang.js");
+  schmutzig = false;
+  rundgang(wurzel, { weiter, wechsle, zurAnmeldung: () => sperren("") });
+};
 
 anmeldung(wurzel, weiter);

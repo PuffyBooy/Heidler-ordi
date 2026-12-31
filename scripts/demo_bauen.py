@@ -26,7 +26,7 @@ from chairside.server import ersteinrichtung
 from chairside.worker import Worker
 from ordi import basis, finanz
 from ordi.app import BEISPIELE, WEB, erzeuge_app
-from ordi.cli import TEST_ADMIN, TEST_ARZT, _testdaten
+from ordi.cli import TEST_ADMIN, TEST_ARZT, TEST_ASSISTENZ, _testdaten
 
 # Fantasiepreise in Euro, nur für die Demo
 PREISE = {"K1": 90, "K2": 130, "KM": 170, "MHyg": 95, "Bl": 350, "Vers": 40, "VMK": 850, "VKK": 950, "VGK": 900,
@@ -76,6 +76,7 @@ def sammle(ordner: Path) -> dict[str, Any]:
             **erg,
             "vorlage": vorlage,
             "druck_css": finanz._CSS,
+            "pins": [TEST_ARZT, TEST_ASSISTENZ, TEST_ADMIN],
         }
 
 

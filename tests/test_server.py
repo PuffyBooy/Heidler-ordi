@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import json
 from datetime import timedelta
 from pathlib import Path
 
 from chairside import audit
 from ordi import patienten
-from ordi.cli import sichern
+from ordi.cli import TEST_ADMIN, sichern
 from tests.conftest import Ordi
 
 
@@ -158,3 +159,22 @@ def test_rollen(o: Ordi) -> None:
     o.ruf("PUT", "/einstellungen", {"telefon": "0"}, g=o.admin)
     o.ruf("PUT", "/einstellungen", {"kalender_von": "25:00"}, 422, g=o.admin)
     o.ruf("GET", "/patienten", status=200, g=o.ass)
+
+
+def test_server_zustand(o: Ordi) -> None:
+    """Die Verwaltung sieht, ob die tägliche Sicherung wirklich läuft."""
+    o.ruf("GET", "/server", status=403)
+    assert o.ruf("GET", "/server", g=o.admin)["sicherung"] is None  # Testmodus, nicht eingerichtet
+    ziel = o.k.daten.parent / "OrdiSicherung"
+    # Windows PowerShell 5.1 schreibt UTF-8 mit BOM
+    (o.k.daten.parent / "installation.json").write_text(json.dumps({"sicherung": str(ziel)}), "utf-8-sig")
+    leer = o.ruf("GET", "/server", g=o.admin)["sicherung"]
+    assert leer["zuletzt"] is None and not leer["aktuell"]
+    ordner = sichern(o.k, ziel, 30)
+    (ziel / "ordi-20990101-000000.unfertig").mkdir()
+    s = o.ruf("GET", "/server", g=o.admin)
+    assert s["sicherung"]["anzahl"] == 1 and s["sicherung"]["aktuell"] and s["datenbank_mb"] > 0
+    assert s["sicherung"]["zuletzt"][:10].replace("-", "") == ordner.name[5:13]
+    o.uhr.vor(days=2)
+    o.admin.anmelden_pin(*TEST_ADMIN)
+    assert not o.ruf("GET", "/server", g=o.admin)["sicherung"]["aktuell"]

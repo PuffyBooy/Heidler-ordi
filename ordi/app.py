@@ -27,6 +27,7 @@ from ordi import (
     __version__,
     akte,
     basis,
+    betrieb,
     bruecke,
     finanz,
     kartei,
@@ -478,6 +479,12 @@ def erzeuge_app(
             "vorschlaege": zahl("ordi_vorschlag WHERE status = 'offen'"),
             "aufgaben": zahl("aufgabe WHERE status = 'offen'"),
         }
+
+    gestartet = k.uhr.iso()
+
+    @app.get(P + "/server", tags=["Ordination"])
+    def server_zustand(kk: K, s: S) -> dict[str, Any]:
+        return betrieb.zustand(kk, s, gestartet)
 
     @app.post(P + "/chairside/uebernehmen", tags=["Ordination"])
     def chairside_uebernehmen(kk: K, s: S) -> dict[str, Any]:

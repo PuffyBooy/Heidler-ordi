@@ -24,7 +24,7 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy
       - run: uv run pytest -q
-      - run: node --test tests/eingabe.test.mjs tests/aufnahme.test.mjs
+      - run: node --test tests/eingabe.test.mjs tests/aufnahme.test.mjs tests/rundgang.test.mjs
       - run: uv run python scripts/demo_bauen.py _site
 
   windows:

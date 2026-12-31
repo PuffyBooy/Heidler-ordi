@@ -4,6 +4,9 @@ import { oeffne } from "./kartei.js";
 import { umstiegAnsicht } from "./umstieg.js";
 
 let bereich = "praxis";
+export const zeigeBereich = (k) => { bereich = k; };
+const zeitpunkt = (t) => new Date(t).toLocaleString("de-AT", { dateStyle: "short", timeStyle: "short" });
+const AKTION = { anmeldung_ok: "Angemeldet", anmeldung_fehler: "Falsche PIN", akte_geoeffnet: "Akte geöffnet", kartei_eingetragen: "In die Kartei eingetragen", kartei_geaendert: "Karteizeile geändert", kartei_geloescht: "Karteizeile gelöscht", stammdaten_geaendert: "Stammdaten geändert", patient_angelegt: "Patient:in angelegt", plan_angelegt: "Heilkostenplan angelegt", plan_geaendert: "Heilkostenplan geändert", rechnung_erstellt: "Honorarnote erstellt", rechnung_storniert: "Honorarnote storniert", zahlung_gebucht: "Zahlung gebucht", termin_angelegt: "Termin angelegt", termin_geaendert: "Termin geändert", termin_stand: "Warteliste geändert", freigabe_ok: "Eintrag freigegeben", einstellungen_geaendert: "Einstellungen geändert", katalog_geaendert: "Leistungskatalog geändert", geraet_gekoppelt: "Arbeitsplatz gekoppelt", geraet_widerrufen: "Arbeitsplatz gesperrt", benutzer_angelegt: "Person angelegt", benutzer_entsperrt: "Person entsperrt", benutzer_deaktiviert: "Zugang gesperrt", benutzer_pin_zurueckgesetzt: "Neue PIN vergeben", raum_angelegt: "Raum angelegt" };
 const zeilenKopf = (...t) => h("thead", {}, h("tr", {}, t.map((x) => h("th", {}, x))));
 export const startNeu = async () => { Z.start = await api("GET", "/ordi/start"); };
 const nochmal = async () => { await tun(startNeu); Z.neuZeichnen(); };
@@ -79,8 +82,12 @@ const BEREICHE = {
       h("table", { class: "liste" }, h("tbody", {}, l.map((x) => h("tr", {}, h("td", {}, x.wort), h("td", {}, x.status === "aktiv" ? "aktiv" : "Vorschlag aus Korrekturen"), h("td", { class: "zahl" }, x.status === "aktiv" ? h("button", { onclick: () => entscheide(x, "entfernen") }, "Entfernen") : [h("button", { class: "haupt", onclick: () => entscheide(x, "uebernehmen") }, "Übernehmen"), h("button", { onclick: () => entscheide(x, "ablehnen") }, "Ablehnen")]))), !l.length && h("tr", {}, h("td", { class: "leer" }, "Noch keine eigenen Wörter."))))];
   }],
   system: ["Server", async () => {
-    const s = await api("GET", "/v1/system/status");
-    return [h("dl", { class: "daten" }, [["Version", Z.start.version], ["Freier Speicher", `${s.platte_frei_prozent} %`], ...(chairsideAn() ? [["Sprachmodell", s.modelle.llm], ["Spracherkennung", s.modelle.asr]] : []), ["Zertifikat gültig bis", tag(s.zertifikat_laeuft_ab) || "–"], ["Hängende Aufträge", s.tote_jobs]].map(([a, b]) => [h("dt", {}, a), h("dd", {}, String(b))])),
+    const [s, o, protokoll, benutzer] = await Promise.all([api("GET", "/v1/system/status"), api("GET", "/ordi/server"), api("GET", "/v1/audit?limit=12"), api("GET", "/v1/benutzer")]);
+    const kuerzel = Object.fromEntries(benutzer.map((b) => [b.id, b.kuerzel])), si = o.sicherung;
+    return [DEMO && h("p", { class: "hinweis" }, "Diese Angaben sind in der Demo nachgestellt. ", h("button", { onclick: () => Z.rundgang() }, "Einrichtung ansehen")),
+      h("h2", {}, "Zustand"), h("dl", { class: "daten" }, [["Adresse", `https://${o.rechner}:${o.port}`], ["Läuft seit", zeitpunkt(o.gestartet)], ["Version", Z.start.version], ["Datenbank", `${o.datenbank_mb.toLocaleString("de-AT")} MB`], ["Freier Speicher", `${s.platte_frei_prozent} %`], ...(chairsideAn() ? [["Sprachmodell", s.modelle.llm], ["Spracherkennung", s.modelle.asr]] : []), ["Zertifikat gültig bis", tag(s.zertifikat_laeuft_ab) || "–"], ["Hängende Aufträge", s.tote_jobs]].map(([a, b]) => [h("dt", {}, a), h("dd", {}, String(b))])),
+      h("h2", {}, "Sicherung"), si ? [!si.aktuell && h("p", { class: "warnzeile" }, si.zuletzt ? "Die letzte Sicherung ist älter als einen Tag. Bitte Laufwerk und Aufgabe „Ordi Sicherung“ prüfen." : "Es gibt noch keine Sicherung an diesem Ort."), h("dl", { class: "daten" }, [["Zuletzt", si.zuletzt ? zeitpunkt(si.zuletzt) : "noch nie"], ["Ort", si.ziel], ["Vorhanden", si.anzahl], ["Nächste", "täglich um 20:30"]].map(([a, b]) => [h("dt", {}, a), h("dd", {}, String(b))]))] : h("p", {}, "Die tägliche Sicherung richtet server-einrichten.cmd unter Windows ein."),
+      h("h2", {}, "Protokoll"), h("p", { class: "klein" }, "Wer hat wann was getan. Einträge lassen sich nicht unbemerkt ändern."), h("table", { class: "liste protokoll" }, zeilenKopf("Zeit", "Person", "Was"), h("tbody", {}, protokoll.map((p) => h("tr", {}, h("td", {}, zeitpunkt(p.zeitpunkt)), h("td", {}, kuerzel[p.akteur] ?? "System"), h("td", {}, AKTION[p.aktion] ?? p.aktion.replaceAll("_", " ")))))),
       h("button", { onclick: async () => { const r = await tun(() => api("GET", "/v1/audit/pruefen")); if (r) melde(r.ok ? "Protokoll ist lückenlos und unverändert" : "Das Protokoll ist beschädigt!", r.ok ? "ok" : "fehler"); } }, "Protokoll prüfen")];
   }],
 };
