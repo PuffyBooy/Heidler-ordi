@@ -1,5 +1,6 @@
 // Reiter Chairside: Einwilligung, Aufnahme, Rückfragen, Entwurf, Freigabe. Nach der Freigabe steht alles in der Kartei.
-import { ApiFehler, DEMO, Z, akteLaden, api, feld, fenster, frage, h, hat, melde, name, schreibe, tag, tun, werte } from "./kern.js";
+import { merke } from "./fehler.js";
+import { ApiFehler, DEMO, Z, akteLaden, api, feld, fenster, frage, h, hat, melde, meldeFehler, name, schreibe, tag, tun, werte } from "./kern.js";
 import { mikrofone, starte } from "./aufnahme.js";
 import { oeffne } from "./kartei.js";
 import { vorschlagKarte } from "./vorschlaege.js";
@@ -18,7 +19,7 @@ async function lade(bid) {
   if (!status) { C.daten = null; return; }
   const d = { status };
   if (["rueckfragen", "bereit"].includes(status.status)) {
-    [d.entwurf, d.fragen, d.transkript] = await Promise.all([api("GET", `/v1/behandlungen/${bid}/entwurf`), api("GET", `/v1/behandlungen/${bid}/rueckfragen`), api("GET", `/v1/behandlungen/${bid}/transkript`)]).catch((e) => { melde(e.message, "fehler"); return []; });
+    [d.entwurf, d.fragen, d.transkript] = await Promise.all([api("GET", `/v1/behandlungen/${bid}/entwurf`), api("GET", `/v1/behandlungen/${bid}/rueckfragen`), api("GET", `/v1/behandlungen/${bid}/transkript`)]).catch((e) => { meldeFehler(e); return []; });
   }
   C.daten = d;
 }
@@ -110,7 +111,11 @@ async function los(w) {
   try {
     l.steuer = await starte(b.id, b.aufnahme_token, w.mikro, (n) => {
       Object.assign(l, n);
-      if (n.fehler) melde({ mikrofon_weg: "Das Mikrofon ist weg. Bitte prüfen und die Aufnahme beenden." }[n.fehler] ?? "Der Server hat einen Tonblock abgelehnt", "fehler");
+      if (n.fehler) {
+        const weg = n.fehler === "mikrofon_weg";
+        merke(weg ? "mikrofon_weg" : "tonblock_abgelehnt", { name: n.fehler });
+        melde(weg ? "Das Mikrofon ist weg. Bitte prüfen und die Aufnahme beenden." : "Der Server hat einen Tonblock abgelehnt", "fehler", { nummer: weg ? "OH-8007" : "OH-8006" });
+      }
       const el = document.getElementById("aufnahme-stand");
       if (el) el.replaceChildren(...aufnahmeStand(l));
       const m = document.getElementById("aufnahme-zeit");
@@ -119,7 +124,8 @@ async function los(w) {
   } catch (e) {
     C.laeuft = null;
     await tun(() => api("POST", `/v1/behandlungen/${b.id}/abbrechen`, { grund: "manuell" }));
-    melde(e.name === "NotAllowedError" ? "Der Zugriff auf das Mikrofon wurde nicht erlaubt" : "Das Mikrofon lässt sich nicht öffnen", "fehler");
+    merke("mikrofon_fehler", e);
+    melde(e.name === "NotAllowedError" ? "Der Zugriff auf das Mikrofon wurde nicht erlaubt" : "Das Mikrofon lässt sich nicht öffnen", "fehler", { nummer: "OH-8005" });
   }
   await tun(() => akteLaden());
   Z.neuZeichnen();
@@ -187,7 +193,7 @@ async function freigeben(b, f) {
   const pin = f.elements.pin.value;
   const r = await tun(async () => {
     const c = await api("POST", `/v1/behandlungen/${b.id}/freigabe/challenge`);
-    if (c.entwurf_version !== C.daten.entwurf.version) { await lade(b.id); Z.neuZeichnen(); throw new ApiFehler(409, { title: "Der Eintrag wurde inzwischen geändert. Bitte noch einmal prüfen." }); }
+    if (c.entwurf_version !== C.daten.entwurf.version) { await lade(b.id); Z.neuZeichnen(); throw new ApiFehler(409, { title: "Der Eintrag wurde inzwischen geändert. Bitte noch einmal prüfen.", code: "version_veraltet", nummer: "OH-2002" }); }
     return api("POST", `/v1/behandlungen/${b.id}/freigabe`, { entwurf_version: c.entwurf_version, challenge: c.challenge, methode: "pin", pin }, { einmal: true });
   });
   knopf.disabled = false;

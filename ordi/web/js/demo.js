@@ -4,24 +4,35 @@ import { ApiFehler, alsDatum, isoTag, plusTage, euro, tag } from "./kern.js";
 
 let D = null, nr = 0;
 const id = () => `D${String(++nr).padStart(5, "0")}`;
-const nein = (status, code, title) => { throw new ApiFehler(status, { code, title }); };
+const nein = (status, code, title, vorfall) => { throw new ApiFehler(status, { code, title, vorfall, nummer: D.fehlercodes.find((c) => c.schluessel === code)?.nummer }); };
 const jetzt = () => new Date().toISOString();
 const vorMin = (n) => new Date(Date.now() - n * 60000).toISOString();
 const SITZUNG_MIN = 60; // wie sitzung_mac_min in chairside/config.py
 const FELDER = ["nachname", "vorname", "titel", "anrede", "geburtsdatum", "svnr", "strasse", "plz", "ort", "land", "telefon", "mobil", "email", "versicherung", "versichert_bei", "zusatzversicherung", "beruf", "hausarzt", "zuweiser", "herkunft", "warnhinweis", "allergien", "medikamente", "erkrankungen", "notiz", "recall_am", "rechnung_an"];
 const klon = (x) => structuredClone(x);
+/** Wie Sammler.melden in ordi/fehler.py: gleiche Fehler zählen, die letzten 20 Vorfälle aufheben */
+function sammle(schluessel, quelle, { typ = "", aufruf = "", spur = [], ort = spur.at(-1)?.replace(/:\d+/, "") ?? "", anzahl = 1, platz = "", zeit = jetzt() } = {}) {
+  const c = D.fehlercodes.find((x) => x.schluessel === schluessel), vorfall = Array.from({ length: 6 }, () => "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 32)]).join("");
+  let f = D.fehler.find((x) => [x.schluessel, x.quelle, x.typ, x.aufruf, x.ort].join() === [schluessel, quelle, typ, aufruf, ort].join());
+  if (!f) D.fehler.push((f = { id: id(), schluessel, quelle, typ, aufruf, ort, version: "Demo", anzahl: 0, zuerst: zeit, status: "offen", wieder: false, nummer: c.nummer, stufe: c.stufe, titel: c.titel, hilfe: c.hilfe, vorfaelle: [] }));
+  Object.assign(f, { spur, zuletzt: zeit, anzahl: f.anzahl + anzahl, wieder: f.wieder || f.status === "erledigt", status: "offen" });
+  f.vorfaelle = [{ vorfall, zeitpunkt: zeit, platz }, ...f.vorfaelle].slice(0, 20);
+  return vorfall;
+}
 const leistung = (code) => D.start.katalog.find((l) => l.code === code);
 
 async function starte() {
   const g = await (await fetch("demo-daten.json")).json();
   const heute = isoTag(new Date());
-  D = { ...g, heute, patienten: [], kartei: [], plaene: [], rechnungen: [], zahlungen: [], termine: [], paro: [], dokumente: [], codes: [], protokoll: [], sitzung: null, behandlungen: [], aufgaben: [], vorschlaege: [], woerter: [], einwilligungen: {} };
+  D = { ...g, heute, patienten: [], kartei: [], plaene: [], rechnungen: [], zahlungen: [], termine: [], paro: [], dokumente: [], codes: [], protokoll: [], sitzung: null, behandlungen: [], aufgaben: [], vorschlaege: [], woerter: [], einwilligungen: {}, fehler: [] };
   Object.assign(D.start, { version: "Demo", testmodus: true, heute, raeume: [{ id: "R1", name: "O1" }, { id: "R2", name: "O2" }, { id: "R3", name: "O3" }] });
   const U = (id_, kuerzel, anzeigename, rollen) => ({ id: id_, kuerzel, anzeigename, rollen, aktiv: true, pin: Object.fromEntries(g.pins)[kuerzel], fehl: 0, sperre: 0 });
   D.benutzer = [U("U1", "DR-A", "Dr. Platzhalter A", ["arzt"]), U("U2", "AS-B", "Assistenz Platzhalter B", ["assistenz", "verwaltung"]), U("U3", "ADMIN", "Verwaltungskonto", ["admin"])];
   D.geraete = ["Empfang", "Ordination 1", "Büro"].map((name, i) => ({ id: `G${i + 1}`, typ: "mac", name, zuletzt_gesehen: vorMin(i * 4), widerrufen: false }));
   D.geraete.push({ id: "G4", typ: "ipad", name: "iPad Raum 1", zuletzt_gesehen: vorMin(12), widerrufen: false });
   personenliste();
+  sammle("sicherung_fehler", "hintergrund", { typ: "FileNotFoundError", spur: ["ordi/cli.py:178 sichern"], zeit: vorMin(3 * 1440) });
+  sammle("server_nicht_erreichbar", "oberflaeche", { aufruf: "Bereich termine", anzahl: 3, platz: "Ordination 1", zeit: vorMin(190) });
   D.start.einstellungen.adresse = "Musterstraße 1\n0000 Musterort";
   D.start.einstellungen.iban = "AT00 0000 0000 0000 0000";
   const P = (nachname, vorname, geburtsdatum, rest = {}) => { const p = { ...Object.fromEntries(FELDER.map((f) => [f, ""])), id: id(), nr: D.patienten.length + 1, stand: 1, archiviert: false, svnr_gueltig: null, nachname, vorname, geburtsdatum, versicherung: "Platzhalterkasse", ort: "Musterort", ...rest }; D.patienten.push(p); return p.id; };
@@ -118,8 +129,8 @@ const ichBin = (b) => ({ benutzer_id: b.id, kuerzel: b.kuerzel, anzeigename: b.a
 const TEAM = ["arzt", "assistenz", "verwaltung"], BEHANDELN = ["arzt", "assistenz"], ADMIN = ["admin"];
 const RECHTE = [
   [/ \/(demo\/|v1\/anmelden\/|v1\/geraete\/koppeln$)/, null],
-  [/^GET \/(ordi\/start|v1\/ich|v1\/benutzer|v1\/system\/status)$|\/v1\/abmelden$/, []],
-  [/^PUT \/ordi\/einstellungen|\/ordi\/(umstieg|server|chairside\/offen)|^POST \/v1\/(benutzer|raeume)| \/v1\/(geraete|audit)/, ADMIN],
+  [/^GET \/(ordi\/start|v1\/ich|v1\/benutzer|v1\/system\/status|ordi\/fehlercodes)$|\/v1\/abmelden$|^POST \/ordi\/fehler$/, []],
+  [/^PUT \/ordi\/einstellungen|\/ordi\/(umstieg|server|fehler|test\/fehler|chairside\/offen)|^POST \/v1\/(benutzer|raeume)| \/v1\/(geraete|audit)/, ADMIN],
   [/^PUT \/ordi\/katalog/, ["admin", "arzt", "verwaltung"]],
   [/\/v1\/lernbausteine|^DELETE \/ordi\/dokumente|\/freigabe|\/antwort$|^PATCH \/v1\/behandlungen/, ["arzt"]],
   [/^(POST|PUT|DELETE) \/ordi\/(patienten\/\w+\/(kartei|paro)|kartei)|^(POST|PATCH|DELETE) \/ordi\/(patienten\/\w+\/plaene|plaene|planpositionen)|\/ordi\/test\/|\/v1\/behandlungen/, BEHANDELN],
@@ -183,7 +194,7 @@ const R = [
   }],
   ["POST", "/v1/abmelden", () => { D.sitzung = null; return {}; }],
   ["GET", "/v1/ich", () => ichBin(wer())],
-  ["GET", "/ordi/start", () => D.start],
+  ["GET", "/ordi/start", () => ({ ...D.start, offene_fehler: hat("admin") ? D.fehler.filter((f) => f.status === "offen").length : 0 })],
   ["PUT", "/ordi/einstellungen", (_, w) => Object.assign(D.start.einstellungen, w)],
   ["PUT", "/ordi/katalog/:c", ([c], w) => { const l = leistung(c); if (l) Object.assign(l, w); else D.start.katalog.push({ code: c, sort: 999, ...w }); return D.start.katalog; }],
   ["GET", "/ordi/patienten", (_, __, q) => {
@@ -318,6 +329,11 @@ const R = [
   ["POST", "/v1/geraete/:g/widerrufen", ([g]) => { D.geraete.find((x) => x.id === g).widerrufen = true; return {}; }],
   ["POST", "/v1/raeume", (_, w) => { D.start.raeume.push({ id: id(), name: w.name }); return {}; }],
   ["GET", "/v1/system/status", () => ({ platte_frei_prozent: 80, modelle: { llm: "Beispielantwort", asr: "Beispielgespräch" }, zertifikat_laeuft_ab: plusTage(D.heute, 312), tote_jobs: 0 })],
+  ["GET", "/ordi/fehlercodes", () => D.fehlercodes],
+  ["GET", "/ordi/fehler", () => D.fehler.toSorted((a, b) => (a.status === "erledigt") - (b.status === "erledigt") || b.zuletzt.localeCompare(a.zuletzt))],
+  ["POST", "/ordi/fehler", (_, w) => ({ vorfall: sammle(w.schluessel, "oberflaeche", { typ: w.typ, aufruf: w.bereich && `Bereich ${w.bereich}`, spur: w.spur.toReversed(), anzahl: w.anzahl, platz: D.geraete.find((g) => g.id === D.sitzung.geraet)?.name }) })],
+  ["POST", "/ordi/fehler/:f/erledigt", ([f], w) => { Object.assign(D.fehler.find((x) => x.id === f) ?? nein(404, "nicht_gefunden", "Fehler nicht gefunden"), { status: w.erledigt ? "erledigt" : "offen", wieder: false }); notiere(w.erledigt ? "fehler_erledigt" : "fehler_wieder_offen"); return {}; }],
+  ["POST", "/ordi/test/fehler", () => nein(500, "server_fehler", "Unerwarteter Fehler am Server", sammle("server_fehler", "server", { typ: "RuntimeError", aufruf: "POST /api/ordi/test/fehler", spur: ["ordi/app.py:560 testfehler"], platz: D.geraete.find((g) => g.id === D.sitzung.geraet)?.name }))],
   ["GET", "/v1/audit/pruefen", () => ({ ok: true })],
   ["GET", "/v1/audit", (_, __, q) => D.protokoll.toReversed().slice(0, Number(q.get("limit")))],
   ["GET", "/ordi/server", () => ({ rechner: "ORDI-SERVER", port: 8443, gestartet: vorMin(3 * 1440 + 95), datenbank_mb: 48.2, sicherung: { ziel: "C:\\OrdiSicherung", anzahl: 30, zuletzt: letzteSicherung().toISOString(), aktuell: true } })],

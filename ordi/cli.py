@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import logging
 import shutil
 import sqlite3
 import sys
@@ -17,7 +18,7 @@ from chairside.config import Einstellungen, lade_einstellungen
 from chairside.db import Transaktion
 from chairside.kern import Kern
 from chairside.server import _hostnamen, _pin, ersteinrichtung, notfall_kopplungscode
-from ordi import basis
+from ordi import __version__, basis, fehler
 from ordi.app import BEISPIELE, erzeuge_app
 from ordi.bruecke import Bruecke
 
@@ -60,6 +61,7 @@ def _server(k: Kern, testmodus: bool, nur_lokal: bool) -> Any:
     AsrLive(k.zweitverbindung()).starte_thread()
     Bruecke(k.zweitverbindung()).starte_thread()
     richte_ein()
+    logging.getLogger().addHandler(fehler.Protokollfaenger(app.state.fehler))
     return uvicorn.Server(uvicorn.Config(
         app, host="127.0.0.1" if nur_lokal else e.host, port=e.port, ssl_certfile=str(ordner / "server.pem"),
         ssl_keyfile=str(ordner / "server.key"), log_config=None, access_log=False,
@@ -129,8 +131,15 @@ def testmodus(e: Einstellungen, daten: Path, neu: bool, echtes_modell: bool) -> 
         f"Verwaltung:      {TEST_ADMIN[0]}, PIN {TEST_ADMIN[1]}\nBeenden:         Strg+C\n",
         flush=True,
     )
-    server.run()
+    _laufe(server)
     return 0
+
+
+def _laufe(server: Any) -> None:
+    try:
+        server.run()
+    finally:
+        server.config.app.state.fehler.warte()  # der letzte Fehler vor dem Ende ist oft der wichtigste
 
 
 def sichern(k: Kern, ziel: Path, behalten: int) -> Path:
@@ -177,6 +186,7 @@ def main(argv: list[str] | None = None) -> int:
     x = sub.add_parser("sichern", help="Sicherung anlegen (ohne Hauptschlüssel)")
     x.add_argument("--ziel", required=True)
     x.add_argument("--behalten", type=int, default=30)
+    sub.add_parser("fehler", help="Offene Fehler anzeigen, falls die Oberfläche nicht geht")
     a = p.parse_args(argv)
     try:
         e = _einstellungen(a.config)
@@ -197,11 +207,21 @@ def main(argv: list[str] | None = None) -> int:
         elif a.was == "zertifikat":
             print(f"Neues Zertifikat in {_zertifikat(k, neu=True)}. Bitte den Server neu starten.")
         elif a.was == "sichern":
-            print(f"Gesichert: {sichern(k, Path(a.ziel).resolve(), max(1, a.behalten))}")
+            try:
+                print(f"Gesichert: {sichern(k, Path(a.ziel).resolve(), max(1, a.behalten))}")
+            except Exception as exc:
+                c = fehler.code("sicherung_fehler")
+                sammler = fehler.Sammler(k.daten / "chairside.db", k.uhr, __version__)
+                sammler.melden(c.schluessel, "hintergrund", typ=type(exc).__name__, spur=fehler.spur(exc.__traceback__))  # fmt: skip
+                sammler.warte()
+                raise RuntimeError(f"{c.nummer} {c.titel} ({exc}). {c.hilfe}") from exc
+        elif a.was == "fehler":
+            offen = [f for f in fehler.liste(k) if f["status"] == "offen"]
+            print("\n".join(fehler.als_text(f) for f in offen) or "Keine offenen Fehler")
         elif a.was == "start":
             print(f"Server läuft auf Port {e.server.port}", file=sys.stderr, flush=True)
             threading.current_thread().name = "ordi"
-            _server(k, testmodus=False, nur_lokal=False).run()
+            _laufe(_server(k, testmodus=False, nur_lokal=False))
     except (ValueError, RuntimeError) as exc:
         print(f"Fehler: {exc}", file=sys.stderr)
         return 1

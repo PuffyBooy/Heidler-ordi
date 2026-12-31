@@ -1,0 +1,135 @@
+nummer;schluessel;stufe;titel;hilfe
+1001;nicht_angemeldet;hinweis;Nicht angemeldet oder Anmeldung abgelaufen;Mit der PIN neu anmelden.
+1002;anmeldung_fehlgeschlagen;hinweis;Kürzel oder PIN falsch;Person und PIN prüfen. Nach mehreren Fehlversuchen ist die Anmeldung kurz gesperrt.
+1003;gesperrt;hinweis;Anmeldung nach Fehlversuchen gesperrt;Einige Minuten warten oder unter Verwaltung › Personen entsperren lassen.
+1004;pin_falsch;hinweis;PIN bei der Freigabe falsch;PIN noch einmal eingeben.
+1005;pin_ungueltig;hinweis;Neue PIN hat das falsche Format;Nur Ziffern in der verlangten Länge verwenden.
+1006;pin_zu_einfach;hinweis;Neue PIN ist zu einfach;Keine gleichen Ziffern und keine Reihe verwenden.
+1007;rolle_fehlt;hinweis;Berechtigung fehlt;Eine Person mit der passenden Rolle fragen. Rollen stehen unter Verwaltung › Personen.
+1008;rolle_ungueltig;hinweis;Rolle fehlt oder ist unbekannt;Mindestens eine Rolle auswählen.
+1009;kuerzel_vergeben;hinweis;Kürzel ist schon vergeben;Ein anderes Kürzel wählen.
+1010;nicht_sich_selbst;hinweis;Eigener Zugang lässt sich nicht sperren;Eine andere Person mit Admin-Rechten bitten.
+1101;geraet_unbekannt;hinweis;Arbeitsplatz ist nicht gekoppelt oder gesperrt;Unter Verwaltung › Arbeitsplätze einen neuen Code erzeugen und den Rechner koppeln.
+1102;kopplungscode_ungueltig;hinweis;Kopplungscode ungültig, abgelaufen oder verbraucht;Einen neuen Code erzeugen. Er gilt 10 Minuten und nur einmal.
+1103;challenge_ungueltig;hinweis;Anmeldeanfrage ist abgelaufen;Noch einmal anmelden.
+1104;geraetesignatur_ungueltig;warnung;Arbeitsplatz konnte sich nicht ausweisen;Kommt das wieder, den Arbeitsplatz sperren und neu koppeln.
+1105;schluessel_ungueltig;warnung;Schlüssel des Arbeitsplatzes ist ungültig;Browser aktualisieren und neu koppeln.
+1106;geraetetyp_ungueltig;hinweis;Unbekannte Art von Gerät;Arbeitsplatz oder iPad auswählen.
+1107;raum_fehlt;hinweis;Dem iPad fehlt ein Raum;Beim Erzeugen des Codes einen Raum auswählen.
+1108;nur_mac;hinweis;Touch ID gibt es an diesem Gerät nicht;Mit der PIN freigeben.
+2001;nicht_gefunden;hinweis;Eintrag wurde nicht gefunden;Ansicht neu öffnen. Vielleicht wurde er an einem anderen Platz gelöscht.
+2002;version_veraltet;hinweis;Eintrag wurde inzwischen geändert;Neu laden und die Änderung noch einmal machen.
+2003;name_fehlt;hinweis;Nachname fehlt;Nachname eintragen.
+2004;nr_vergeben;hinweis;Patientennummer ist schon vergeben;Eine andere Nummer verwenden.
+2005;patient_vorhanden;hinweis;Externe Nummer gibt es schon;Nach der Person suchen, bevor sie neu angelegt wird.
+2006;datum_ungueltig;hinweis;Datum ist ungültig;Datum als TT.MM.JJJJ angeben.
+2101;code_unbekannt;hinweis;Kürzel fehlt im Leistungskatalog;Kürzel prüfen oder unter Verwaltung › Leistungen und Preise anlegen.
+2102;zahn_fehlt;hinweis;Leistung braucht einen Zahn;Zahn anklicken oder vor das Kürzel schreiben.
+2103;zahn_ungueltig;hinweis;Zahnnummer gibt es nicht;Zahnnummer nach FDI angeben, zum Beispiel 36.
+2104;flaechen_fehlen;hinweis;Leistung braucht Flächen;Flächen anklicken oder angeben, zum Beispiel 36 mo K2.
+2105;flaechen_ungueltig;hinweis;Unbekannte Zahnfläche;Nur M, O, D, B, L, P, I, V und Z verwenden.
+2106;text_fehlt;hinweis;Text ist leer;Text eingeben.
+2107;art_ungueltig;hinweis;Unbekannte Art des Eintrags;Ansicht neu laden und noch einmal eintragen.
+2108;status_ungueltig;hinweis;Zahnstatus oder Status passt nicht;Zahn und Befund auswählen.
+2109;verrechnet;hinweis;Leistung ist schon verrechnet;Zuerst die Honorarnote stornieren.
+2110;paro_ungueltig;hinweis;Paro-Messwert ist ungültig;Tiefen von 0 bis 15 mm eintragen und Zähne vollständig messen.
+2201;schon_erledigt;hinweis;Position oder Vorschlag ist schon erledigt;Ansicht neu laden.
+2301;kategorie_ungueltig;hinweis;Unbekannte Dokumentkategorie;Eine Kategorie aus der Liste wählen.
+2302;datei_groesse;hinweis;Datei ist leer oder zu groß;Datei prüfen und verkleinern. Dokumente dürfen 50 MB haben, Listen für den Umstieg 200 MB.
+3001;betrag_ungueltig;hinweis;Betrag ist ungültig;Betrag prüfen. Mehr als der offene Betrag lässt sich nicht buchen.
+3002;keine_leistung;hinweis;Keine Leistung ausgewählt;Mindestens eine Leistung ankreuzen.
+3003;preis_fehlt;hinweis;Leistung hat keinen Preis;Honorar in der Kartei oder im Leistungskatalog eintragen.
+3004;kassenleistung;hinweis;Kassenleistung auf der Honorarnote;Nur Privatleistungen auswählen.
+3005;aus_softdent;hinweis;Leistung wurde schon in Softdent verrechnet;Nicht noch einmal verrechnen.
+3006;nicht_verrechenbar;hinweis;Leistung ist schon verrechnet oder geändert;Akte neu laden und neu auswählen.
+3007;schon_storniert;hinweis;Honorarnote ist schon storniert;Nichts zu tun.
+3008;zahlung_vorhanden;hinweis;Zur Honorarnote gibt es Zahlungen;Zuerst die Zahlungen stornieren.
+3009;zahlart_ungueltig;hinweis;Unbekannte Zahlungsart;Eine Zahlungsart aus der Liste wählen.
+3010;nicht_faellig;hinweis;Honorarnote ist nicht überfällig;Erst nach dem Zahlungsziel mahnen.
+3011;schon_gemahnt;hinweis;Heute wurde schon gemahnt;Frühestens morgen wieder mahnen.
+4001;ueberschneidung;hinweis;Termin überschneidet sich;Andere Zeit wählen oder trotzdem eintragen.
+4002;zeit_ungueltig;hinweis;Beginn oder Ende passt nicht;Das Ende muss nach dem Beginn liegen.
+4003;zeitraum_ungueltig;hinweis;Zeitraum ist ungültig oder zu lang;Kürzeren Zeitraum wählen.
+4004;dauer_ungueltig;hinweis;Dauer ist ungültig;5 bis 600 Minuten angeben.
+4005;stand_ungueltig;hinweis;Unbekannter Wartestand;Kalender neu laden.
+5001;chairside_aus;hinweis;Chairside ist ausgeschaltet;Einschalten unter Verwaltung › Chairside.
+5002;einwilligung_fehlt;hinweis;Einwilligung zur Aufnahme fehlt;Einwilligung in der Akte unter Chairside eintragen.
+5003;raum_belegt;hinweis;Im Raum läuft schon eine Aufnahme;Die laufende Aufnahme zuerst beenden.
+5004;aufnahme_laeuft;hinweis;Es läuft gerade eine Aufnahme;Aufnahme beenden und noch einmal versuchen.
+5005;aufnahme_beendet;hinweis;Aufnahme ist schon beendet;Bei Bedarf eine neue Aufnahme starten.
+5006;keine_aufnahme;hinweis;Es wurde noch nichts aufgenommen;Mikrofon prüfen und die Aufnahme neu starten.
+5007;aufnahme_zu_lang;hinweis;Höchstdauer der Aufnahme erreicht;Für den Rest eine neue Aufnahme starten.
+5008;aufnahme_token_ungueltig;hinweis;Aufnahme ist nicht mehr möglich;Eine neue Aufnahme starten.
+5009;anderer_raum;hinweis;Behandlung gehört zu einem anderen Raum;Am Gerät des richtigen Raums öffnen.
+5010;angaben_fehlen;hinweis;Angaben zur Behandlung fehlen;Fehlende Felder ausfüllen.
+5011;behandler_kein_arzt;hinweis;Behandelnde Person ist nicht als Ärztin oder Arzt eingetragen;Andere Person wählen oder die Rolle anpassen.
+5012;nicht_eigene_behandlung;hinweis;Behandlung gehört einer anderen Ärztin oder einem anderen Arzt;Die behandelnde Person muss das selbst tun.
+5013;zustand_ungueltig;hinweis;Schritt passt nicht zum Stand der Behandlung;Ansicht neu laden.
+5014;grund_fehlt;hinweis;Grund fehlt;Einen Grund angeben.
+5101;kein_entwurf;hinweis;Entwurf ist noch nicht fertig;Kurz warten, bis die Auswertung fertig ist.
+5102;entwurf_ungueltig;hinweis;Änderung am Entwurf passt nicht;Feld nicht leer lassen und Eingabe prüfen.
+5103;rueckfragen_offen;hinweis;Rückfragen sind noch offen;Alle Rückfragen beantworten.
+5104;schon_beantwortet;hinweis;Rückfrage ist schon beantwortet;Ansicht neu laden.
+5105;antwort_ungueltig;hinweis;Antwort auf die Rückfrage ist ungültig;Eine der angebotenen Antworten wählen.
+5106;nicht_bereit;hinweis;Freigabe ist noch nicht möglich;Zuerst alle Rückfragen beantworten.
+5107;nicht_freigegeben;hinweis;Eintrag ist noch nicht freigegeben;Zuerst freigeben.
+5108;freigabe_laeuft;hinweis;Freigabe war nicht erfolgreich;Ansicht neu laden und noch einmal freigeben.
+5109;methode_ungueltig;hinweis;Unbekannte Art der Freigabe;Mit der PIN freigeben.
+5110;signatur_ungueltig;warnung;Signatur passt nicht zum Eintrag;Eintrag neu laden und mit der PIN freigeben.
+5111;inhalte_geloescht;hinweis;Inhalte sind nach Ablauf der Frist gelöscht;Der freigegebene Eintrag steht weiter in der Kartei.
+5112;audio_geloescht;hinweis;Tonaufnahme ist schon gelöscht;Das ist gewollt. Der Eintrag bleibt erhalten.
+5113;kein_audio;hinweis;Zu dieser Behandlung gibt es keine Tonaufnahme;Nichts zu tun.
+5114;belegung_ungueltig;hinweis;Zuordnung der Mikrofone ist ungültig;Beide Kanäle zuordnen.
+5115;zustimmung_ungueltig;hinweis;Unbekannte Antwort zur Zustimmung;Zugestimmt, abgelehnt oder Bedenkzeit wählen.
+5116;form_ungueltig;hinweis;Form der Einwilligung ist ungültig;Eine Form aus der Liste wählen.
+5117;umfang_ungueltig;hinweis;Umfang der Einwilligung ist ungültig;Die Aufnahme muss enthalten sein.
+5118;schon_widerrufen;hinweis;Einwilligung ist schon widerrufen;Nichts zu tun.
+5119;aktion_ungueltig;hinweis;Unbekannte Aktion bei den Wörtern;Ansicht neu laden.
+5120;schon_vorhanden;hinweis;Wort gibt es schon;Nichts zu tun.
+5121;typ_ungueltig;hinweis;Unbekannte Art von Wort;Ansicht neu laden.
+5122;wort_ungueltig;hinweis;Wort ist zu kurz oder zu lang;2 bis 60 Zeichen verwenden.
+5201;audio_ungueltig;warnung;Tonaufnahme ist nicht lesbar;Mikrofon prüfen und neu aufnehmen.
+5202;transkript_ungueltig;warnung;Transkript hat das falsche Format;Datei neu erzeugen.
+5203;block_crc;warnung;Tonblock kam beschädigt an;Netzwerk des Raums prüfen, wenn das öfter vorkommt.
+5204;block_format;warnung;Tonblock hat ein unbekanntes Format;Browser oder iPad-App aktualisieren.
+5205;block_laenge;warnung;Tonblock hat die falsche Länge;Browser oder iPad-App aktualisieren.
+5206;block_zu_kurz;warnung;Tonblock ist unvollständig;Netzwerk des Raums prüfen.
+5301;spracherkennung_fehler;warnung;Spracherkennung ist gescheitert;Der Server versucht es von selbst wieder. Bleibt es dabei, prüfen ob die Spracherkennung eingerichtet ist (Schalter -MitSprache).
+5302;sprachmodell_fehler;warnung;Sprachmodell antwortet nicht;Prüfen, ob Ollama am Server läuft und das Modell geladen ist. Der Server versucht es noch einmal.
+5303;auftrag_fehler;warnung;Auswertung eines Gesprächs ist gescheitert;Der Server versucht es von selbst wieder.
+5304;auftrag_aufgegeben;fehler;Auswertung eines Gesprächs endgültig gescheitert;Den Eintrag von Hand in die Kartei schreiben und den Fehler melden.
+5305;uebernahme_fehler;fehler;Freigegebener Eintrag kam nicht in die Kartei;Unter Freigaben noch einmal übernehmen. Klappt das nicht, von Hand eintragen und melden.
+5306;vorschlag_fehler;warnung;Vorschläge konnten nicht gebildet werden;Die Kartei ist vollständig. Befund, Plan und Folgetermin von Hand eintragen.
+6001;datei_leer;hinweis;Datei enthält keine Tabelle;Liste noch einmal aus Softdent ausgeben.
+6002;datei_unlesbar;hinweis;Datei ist weder Excel noch CSV;Als .xlsx oder CSV speichern.
+6003;xls_alt;hinweis;Altes Excel-Format;In Excel als .xlsx oder CSV speichern.
+6004;wahl_ungueltig;hinweis;Zuordnung der Spalten ist ungültig;Dateien neu auswählen.
+6005;zuordnung_fehlt;hinweis;Eine Spalte ist nicht zugeordnet;Fehlende Spalte in der Vorschau zuordnen.
+7001;einstellung_ungueltig;hinweis;Einstellung ist ungültig;Werte prüfen, vor allem Zeiten und Zahlungsziel.
+7002;raum_vorhanden;hinweis;Raum gibt es schon;Einen anderen Namen wählen.
+7003;code_ungueltig;hinweis;Kürzel der Leistung ist ungültig;1 bis 8 Zeichen ohne Leerzeichen verwenden.
+7004;abrechnung_ungueltig;hinweis;Abrechnungsart ist ungültig;Kasse oder privat wählen.
+7005;wert_ungueltig;hinweis;Wert im Leistungskatalog ist ungültig;Platz und Abrechnung aus der Liste wählen.
+8001;server_nicht_erreichbar;warnung;Server ist nicht erreichbar;Netzwerkkabel oder WLAN prüfen, dann ob der Server läuft. Betrifft es alle Plätze, den Server neu starten.
+8002;antwort_unlesbar;fehler;Unerwartete Antwort vom Server;Seite neu laden (Strg+F5). Kommt es wieder, melden.
+8003;oberflaeche_fehler;fehler;Fehler im Programm am Arbeitsplatz;Prüfen, ob der letzte Schritt gespeichert ist, dann neu laden (Strg+F5) und melden.
+8004;datei_nicht_geladen;fehler;Teil des Programms wurde nicht geladen;Seite neu laden (Strg+F5).
+8005;mikrofon_fehler;warnung;Mikrofon lässt sich nicht öffnen;Mikrofon anstecken, in Windows und im Browser erlauben und kein anderes Programm darauf zugreifen lassen.
+8006;tonblock_abgelehnt;warnung;Server hat einen Teil der Aufnahme abgelehnt;Aufnahme beenden, Entwurf genau prüfen und fehlende Stellen ergänzen.
+8007;mikrofon_weg;warnung;Mikrofon wurde während der Aufnahme getrennt;Kabel oder Funkverbindung prüfen und die Aufnahme beenden.
+8900;demo;hinweis;Gibt es nur mit dem echten Server;In der Demo nicht möglich.
+9001;server_fehler;fehler;Unerwarteter Fehler am Server;Prüfen, ob der letzte Schritt gespeichert ist, und mit der Vorfallnummer melden.
+9002;eingabe_ungueltig;warnung;Eine Angabe ist ungültig;Eingabe prüfen. Stimmt alles, ist es ein Programmfehler und gehört gemeldet.
+9003;hintergrund_fehler;fehler;Fehler in einem Hintergrunddienst;Der Dienst läuft weiter. Kommt es öfter vor, melden.
+9004;start_fehler;fehler;Server konnte nicht starten;Prüfen, ob das Programm schon läuft oder ein anderes den Port 8443 belegt.
+9101;datenbank_gesperrt;fehler;Datenbank war zu lange belegt;Noch einmal versuchen. Kommt es öfter vor, prüfen ob ein Virenscanner auf den Datenordner zugreift.
+9102;datenbank_beschaedigt;fehler;Datenbank ist beschädigt;Sofort aufhören zu arbeiten, Server beenden und eine Sicherung zurückspielen.
+9103;platte_voll;fehler;Festplatte am Server ist voll;Platz schaffen. Bis dahin wird nichts gespeichert.
+9104;dateizugriff;fehler;Server kann eine Datei nicht lesen oder schreiben;Festplatte und Zugriffsrechte am Server prüfen.
+9105;entschluesselung;fehler;Gespeicherte Daten lassen sich nicht entschlüsseln;Prüfen, ob hauptschluessel.bin zur Datenbank gehört. Nichts löschen und melden.
+9106;sicherung_fehler;fehler;Tägliche Sicherung ist gescheitert;Prüfen, ob das Sicherungslaufwerk angeschlossen ist und Platz hat.
+9201;idempotency_key_fehlt;warnung;Technische Angabe fehlt in der Anfrage;Seite neu laden oder die iPad-App aktualisieren.
+9202;idempotency_key_wiederverwendet;warnung;Anfrage wurde mit anderem Inhalt wiederholt;Seite neu laden und noch einmal versuchen.
+9203;if_match_fehlt;warnung;Versionsangabe fehlt in der Anfrage;Seite neu laden oder die iPad-App aktualisieren.
+9204;patch_ungueltig;warnung;Technisch ungültige Änderung am Entwurf;Seite neu laden und noch einmal versuchen.
+9205;base64_ungueltig;warnung;Übertragene Daten sind beschädigt;Seite neu laden oder die iPad-App aktualisieren.

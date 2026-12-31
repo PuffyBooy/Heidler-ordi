@@ -91,7 +91,7 @@ function dokumententeil(nachUebernahme) {
       for (const [d, p] of gut) {
         const f = new FormData();
         f.append("datei", d, d.name); f.append("patient_id", p.id); f.append("pfad", pfad(d)); f.append("datum", new Date(d.lastModified).toISOString().slice(0, 10));
-        try { if ((await api("POST", "/ordi/umstieg/dokumente", f)).neu) neu++; } catch (e) { fehler.push(`${pfad(d)}: ${e.message}`); if (!Z.token && !DEMO) return; }
+        try { if ((await api("POST", "/ordi/umstieg/dokumente", f)).neu) neu++; } catch (e) { fehler.push(`${pfad(d)}: ${e.message}${e.nummer ? ` (${e.nummer})` : ""}`); if (!Z.token && !DEMO) return; }
         balken.value++;
       }
       dokumente = [];

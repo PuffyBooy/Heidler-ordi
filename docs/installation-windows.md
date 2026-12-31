@@ -61,6 +61,7 @@ Das sollte die Ordination vor dem echten Betrieb einmal üben.
 
 ## Wenn etwas nicht geht
 
+- Fehler nachsehen: Verwaltung › Fehler, die Codes erklärt [fehlercodes.md](fehlercodes.md)
 - Protokoll: `C:\ProgramData\Ordi\protokoll\server.log`
 - Arbeitsplatz erreicht den Server nicht: Netzwerkprofil am Server auf „Privat“ stellen.
 - Server hat einen neuen Namen: das Zertifikat neu ausstellen (`& "C:\Program Files\Ordi\programm\.venv\Scripts\ordi.exe" --daten C:\ProgramData\Ordi\daten zertifikat` in einer Administrator-PowerShell), `server-einrichten.cmd` nochmals starten, Arbeitsplätze neu einrichten.

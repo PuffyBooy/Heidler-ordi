@@ -28,6 +28,7 @@ Praxissoftware für die Ordination Heidler, im Aufbau an Softdent angelehnt, mit
 - [Installation unter Windows](docs/installation-windows.md)
 - [Chairside: Ablauf, Vorschläge, Schalter](docs/chairside.md)
 - [Umstieg von Softdent](docs/umstieg-von-softdent.md)
+- [Fehlercodes: was sie heißen und was zu tun ist](docs/fehlercodes.md)
 - [Grenzen und offene Punkte](docs/grenzen.md)
 
 ## Entwickeln
