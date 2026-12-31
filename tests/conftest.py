@@ -33,7 +33,15 @@ class Ordi:
     ass: SimGeraet
     admin: SimGeraet
 
-    def ruf(self, methode: str, pfad: str, json: Any = None, status: int = 200, g: SimGeraet | None = None, **kw: Any) -> Any:
+    def ruf(
+        self,
+        methode: str,
+        pfad: str,
+        json: Any = None,
+        status: int = 200,
+        g: SimGeraet | None = None,
+        **kw: Any,
+    ) -> Any:
         r = self.c.request(methode, "/api/ordi" + pfad, json=json, headers=(g or self.arzt)._kopf(), **kw)
         assert r.status_code == status, r.text
         return r.json() if "json" in r.headers["content-type"] else r
@@ -63,7 +71,9 @@ def o(tmp_path: Path) -> Iterator[Ordi]:
         geraete = []
         for wer in (TEST_ARZT, TEST_ASSISTENZ):
             g = SimGeraet(c)
-            g.koppeln(admin.post("/geraete/kopplungscode", {"typ": "mac", "name": wer[0], "raum_id": None})["code"])
+            g.koppeln(
+                admin.post("/geraete/kopplungscode", {"typ": "mac", "name": wer[0], "raum_id": None})["code"]
+            )
             g.anmelden_pin(*wer)
             geraete.append(g)
         yield Ordi(k, uhr, c, Worker(k.zweitverbindung(), "test"), *geraete, admin)

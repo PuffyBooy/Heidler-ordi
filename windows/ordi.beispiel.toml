@@ -1,0 +1,13 @@
+# Einstellungen des Ordinationsservers. Nach Änderungen den Server neu starten.
+# Alle Möglichkeiten: Chairside, server/chairside/config.py
+
+[server]
+praxis_name = "Ordination Heidler"
+
+[asr]
+# Whisper für Windows, mit oder ohne NVIDIA-Karte (nur mit -MitSprache installiert)
+modell = "faster-whisper"
+
+[llm]
+# Ollama auf demselben Server
+modell = "ollama:qwen3.5:9b"

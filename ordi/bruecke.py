@@ -55,7 +55,7 @@ def _uebernimm(k: Kern, bid: str) -> None:
         }
         for x in _leistungen(k, bid, nur_gueltige=True):
             r = katalog.get(x["position"])
-            zeile = {**leer, "zahn": x["zahn_fdi"] or "", "flaechen": _flaechen(inhalt, x["quelle_pfad"]),
+            zeile = {**leer, "zahn": x["zahn_fdi"] or "", "flaechen": "" if r and not r["flaechen"] else _flaechen(inhalt, x["quelle_pfad"]),
                      "code": r["code"] if r else x["position"],
                      "text": r["name"] if r else f"{x['position']} (im Leistungskatalog nicht zugeordnet)"}  # fmt: skip
             for _ in range(x["anzahl"]):

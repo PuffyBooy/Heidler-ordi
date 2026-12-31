@@ -201,7 +201,7 @@ def liste(k: Kern, s: Sitzung, pid: str, historie: bool = False) -> list[dict[st
     if not historie:
         sql += " AND storniert_am IS NULL AND ersetzt_durch IS NULL"
     namen = kuerzel(k)
-    return [zeile(k, r, namen) for r in k.conn.execute(sql + " ORDER BY datum, erstellt_am, id", (pid,))]
+    return [zeile(k, r, namen) for r in k.conn.execute(sql + " ORDER BY datum, erstellt_am, rowid", (pid,))]
 
 
 def leistungsliste(k: Kern, s: Sitzung, von: str, bis: str) -> list[dict[str, Any]]:
@@ -213,7 +213,7 @@ def leistungsliste(k: Kern, s: Sitzung, von: str, bis: str) -> list[dict[str, An
         {**zeile(k, r, namen), "patient_id": r["patient_id"]}
         for r in k.conn.execute(
             "SELECT * FROM ordi_kartei WHERE datum BETWEEN ? AND ? AND art IN ('leistung','text')"
-            " AND storniert_am IS NULL AND ersetzt_durch IS NULL ORDER BY datum, patient_id, erstellt_am",
+            " AND storniert_am IS NULL AND ersetzt_durch IS NULL ORDER BY datum, patient_id, erstellt_am, rowid",
             (von, bis),
         )
     ]

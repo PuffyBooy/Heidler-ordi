@@ -17,3 +17,4 @@ ordi.toml
 *.wav
 *.key
 *.pem
+_site/

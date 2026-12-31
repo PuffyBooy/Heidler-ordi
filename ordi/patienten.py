@@ -185,7 +185,9 @@ def suchen(k: Kern, s: Sitzung, v: Verzeichnis, suche: str, archiv: bool = False
         if all(passt(w) for w in worte):
             treffer.append(kurz(r, d))
     # Eine eingegebene Patientennummer steht ganz oben
-    treffer.sort(key=lambda p: (str(p["nr"]) != suche.strip(), _norm(p["nachname"]), _norm(p["vorname"]), p["nr"]))
+    treffer.sort(
+        key=lambda p: (str(p["nr"]) != suche.strip(), _norm(p["nachname"]), _norm(p["vorname"]), p["nr"])
+    )
     return treffer[:200]
 
 

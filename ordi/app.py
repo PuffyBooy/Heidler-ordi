@@ -4,6 +4,7 @@
 `/api/ordi/…` ist die Ordinationssoftware. Alles andere sind die Dateien der Oberfläche (`web/`).
 """
 
+import mimetypes
 from collections.abc import Iterator
 from datetime import date
 from importlib import resources
@@ -23,6 +24,11 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from ordi import __version__, akte, basis, bruecke, finanz, kartei, patienten, plaene, termine
+
+# Windows liest Dateitypen aus der Registrierung, dort steht für .js oft text/plain
+for _endung, _typ in ((".js", "text/javascript"), (".css", "text/css"), (".svg", "image/svg+xml"),
+                      (".webmanifest", "application/manifest+json")):  # fmt: skip
+    mimetypes.add_type(_typ, _endung)
 
 P = "/api/ordi"
 WEB = Path(str(resources.files(__package__).joinpath("web")))

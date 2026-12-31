@@ -47,7 +47,11 @@ def test_kartei_korrektur_bleibt_nachvollziehbar(o: Ordi) -> None:
     alle = [z for z in o.ruf("GET", f"/patienten/{pid}/kartei?historie=true") if z["datum"] == "2027-01-11"]
     assert len(alle) == 3
     o.ruf("PUT", f"/kartei/{a}", {"flaechen": "O"}, 409)
-    for falsch in ({"code": "K2", "zahn": "36"}, {"code": "K2", "zahn": "39", "flaechen": "O"}, {"code": "gibtsnicht"}):
+    for falsch in (
+        {"code": "K2", "zahn": "36"},
+        {"code": "K2", "zahn": "39", "flaechen": "O"},
+        {"code": "gibtsnicht"},
+    ):
         o.ruf("POST", f"/patienten/{pid}/kartei", {"zeilen": [falsch]}, 422)
 
 
@@ -78,7 +82,9 @@ def test_plan_rechnung_zahlung_storno(o: Ordi) -> None:
 
 def test_kasse_nicht_auf_honorarnote_und_mahnen(o: Ordi) -> None:
     pid = o.pid()
-    kasse, privat = o.ruf("POST", f"/patienten/{pid}/kartei", {"zeilen": [{"code": "Zst"}, {"code": "MHyg"}]})["ids"]
+    kasse, privat = o.ruf(
+        "POST", f"/patienten/{pid}/kartei", {"zeilen": [{"code": "Zst"}, {"code": "MHyg"}]}
+    )["ids"]
     o.ruf("POST", f"/patienten/{pid}/rechnungen", {"kartei_ids": [kasse]}, 422)
     rid = o.ruf("POST", f"/patienten/{pid}/rechnungen", {"kartei_ids": [privat]})["id"]
     o.ruf("POST", f"/rechnungen/{rid}/mahnen", status=409)
@@ -91,7 +97,13 @@ def test_kasse_nicht_auf_honorarnote_und_mahnen(o: Ordi) -> None:
 def test_kalender(o: Ordi) -> None:
     alle = o.ruf("GET", "/termine?von=2027-01-11&bis=2027-01-17")
     assert [(t["von"], t["patient"]["name"]) for t in alle][0] == ("08:00", "Muster Anna")
-    t = {"datum": "2027-01-11", "von": "08:30", "bis": "09:00", "raum_id": "R1", "patient_id": o.pid("beispiel")}
+    t = {
+        "datum": "2027-01-11",
+        "von": "08:30",
+        "bis": "09:00",
+        "raum_id": "R1",
+        "patient_id": o.pid("beispiel"),
+    }
     assert o.ruf("POST", "/termine", t, 409)["code"] == "ueberschneidung"
     tid = o.ruf("POST", "/termine", {**t, "trotzdem": True})["id"]
     o.ruf("PUT", f"/termine/{tid}", {**t, "von": "11:30", "bis": "12:00"})
@@ -104,7 +116,11 @@ def test_kalender(o: Ordi) -> None:
 
 def test_paro_dokument(o: Ordi, tmp_path: Path) -> None:
     pid = o.pid()
-    o.ruf("PUT", f"/patienten/{pid}/paro", {"zaehne": {"16": {"st": [3, 2, 5, 3, 2, 6], "blut": [0, 0, 1, 0, 0, 1], "lock": 1}}})
+    o.ruf(
+        "PUT",
+        f"/patienten/{pid}/paro",
+        {"zaehne": {"16": {"st": [3, 2, 5, 3, 2, 6], "blut": [0, 0, 1, 0, 0, 1], "lock": 1}}},
+    )
     assert o.akte(pid)["paro"][0]["zaehne"]["16"]["lock"] == 1
     did = o.c.post(f"/api/ordi/patienten/{pid}/dokumente", files={"datei": ("Röntgen.png", b"\x89PNG\r\n\x1a\nabc", "image/png")},
                    data={"kategorie": "Röntgen"}, headers=o.arzt._kopf()).json()["id"]  # fmt: skip
@@ -116,7 +132,9 @@ def test_paro_dokument(o: Ordi, tmp_path: Path) -> None:
 
 
 def test_import(o: Ordi) -> None:
-    csv = "PatNr;Zuname;Vorname;Geb.Datum;Straße\n500;Größer;Eva;1.2.1970;Weg 1\n1;Doppelt;X;;\n501;;Y;;\n".encode("cp1252")
+    csv = "PatNr;Zuname;Vorname;Geb.Datum;Straße\n500;Größer;Eva;1.2.1970;Weg 1\n1;Doppelt;X;;\n501;;Y;;\n".encode(
+        "cp1252"
+    )
 
     def lade(probe: str) -> Any:
         return o.c.post("/api/ordi/import/patienten", files={"datei": ("p.csv", csv)}, data={"probe": probe}, headers=o.admin._kopf()).json()  # fmt: skip
@@ -137,13 +155,18 @@ def test_chairside_bis_in_die_kartei(o: Ordi) -> None:
     assert [b["id"] for b in o.ruf("GET", "/chairside")["offen"]] == [bid]
     for r in o.arzt.get(f"/behandlungen/{bid}/rueckfragen"):
         if not r["beantwortet"]:
-            o.arzt.post(f"/behandlungen/{bid}/rueckfragen/{r['id']}/antwort", {"art": "bestaetigt"}, idempotent=True)
+            o.arzt.post(
+                f"/behandlungen/{bid}/rueckfragen/{r['id']}/antwort", {"art": "bestaetigt"}, idempotent=True
+            )
     o.arzt.freigeben(bid, pin="482916")
     neu = [z for z in o.akte(pid)["kartei"] if z["quelle"] == "chairside"]
     assert any(z["art"] == "text" for z in neu) and any(z["art"] == "leistung" for z in neu)
-    assert o.k.conn.execute("SELECT status FROM behandlung WHERE id=?", (bid,)).fetchone()[0] in ("uebertragen", "abgeschlossen")
+    assert o.k.conn.execute("SELECT status FROM behandlung WHERE id=?", (bid,)).fetchone()[0] in (
+        "uebertragen",
+        "abgeschlossen",
+    )
     assert len(neu) == len([z for z in o.akte(pid)["kartei"] if z["quelle"] == "chairside"])
-    assert audit.pruefe(o.k.conn) if hasattr(audit, "pruefe") else True
+    assert audit.pruefe_kette(o.k.conn) == []
 
 
 def test_rollen(o: Ordi) -> None:

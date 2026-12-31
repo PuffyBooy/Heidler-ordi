@@ -1,0 +1,95 @@
+name: pruefen
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruefen-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.32"
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run pytest -q
+      - run: node --test tests/eingabe.test.mjs tests/aufnahme.test.mjs
+      - run: uv run python scripts/demo_bauen.py _site
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.32"
+      - run: uv sync --frozen
+      - run: uv run pytest -q
+
+      - name: Ablauf in Edge gegen den Testmodus
+        shell: pwsh
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56
+          $p = Start-Process .venv\Scripts\ordi.exe -ArgumentList "--daten", "$env:RUNNER_TEMP\tm", "testmodus" -RedirectStandardOutput tm.log -RedirectStandardError tm.err -PassThru -NoNewWindow
+          foreach ($i in 1..60) { curl.exe -sk -o NUL https://localhost:8443/api/ordi/lebt; if ($LASTEXITCODE -eq 0) { break }; Start-Sleep 1 }
+          Get-Content tm.err
+          $code = ([regex]'Kopplungscode:\s+(\S+)').Match((Get-Content tm.log -Raw)).Groups[1].Value
+          $env:KANAL = "msedge"
+          node tests/e2e/ablauf.mjs https://localhost:8443 $code
+          $ergebnis = $LASTEXITCODE
+          taskkill /T /F /PID $p.Id
+          Remove-Item tm.log, tm.err -ErrorAction SilentlyContinue
+          exit $ergebnis
+
+      - name: Server einrichten (Windows PowerShell 5.1, wie in der Ordination)
+        shell: powershell
+        run: .\windows\server-einrichten.ps1 -Pin 482917
+
+      - name: Dienst, Rechte und Zertifikat prüfen
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          # ohne -k: prüft, dass Windows dem verteilten Zertifikat vertraut
+          $a = curl.exe -s --ssl-no-revoke "https://$($env:COMPUTERNAME):8443/api/ordi/lebt"
+          if ("$a" -notmatch '"testmodus":\s*false') { throw "Keine Antwort: $a ($LASTEXITCODE)" }
+          $prozess = Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match "ordi\.toml" -and $_.Name -match "python|ordi" } | Select-Object -First 1
+          $sid = (Invoke-CimMethod $prozess -MethodName GetOwnerSid).Sid
+          if ($sid -ne "S-1-5-19") { throw "Server läuft als $sid" }
+          $rechte = (Get-Acl "$env:ProgramData\Ordi\daten\hauptschluessel.bin").Access | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value } | Sort-Object -Unique
+          $rechte
+          if (Compare-Object $rechte @("S-1-5-18", "S-1-5-19", "S-1-5-32-544")) { throw "Falsche Rechte am Hauptschlüssel" }
+          if (-not (Test-Path "$env:PUBLIC\Desktop\Ordination Heidler.lnk")) { throw "Symbol fehlt" }
+
+      - name: Sicherung über die geplante Aufgabe
+        shell: powershell
+        run: |
+          Start-ScheduledTask "Ordi Sicherung"
+          foreach ($i in 1..30) { Start-Sleep 1; if ((Get-ScheduledTask "Ordi Sicherung").State -eq "Ready" -and (Get-ChildItem C:\OrdiSicherung)) { break } }
+          Get-Content "$env:ProgramData\Ordi\protokoll\sicherung.log"
+          $s = @(Get-ChildItem C:\OrdiSicherung -Directory)
+          if ($s.Count -ne 1 -or -not (Test-Path (Join-Path $s[0].FullName "chairside.db"))) { throw "Sicherung fehlt" }
+
+      - name: Nochmals ausführen ist eine Aktualisierung und behält die Daten
+        shell: powershell
+        run: |
+          $vorher = (Get-FileHash "$env:ProgramData\Ordi\daten\hauptschluessel.bin").Hash
+          .\windows\server-einrichten.ps1
+          if ((Get-FileHash "$env:ProgramData\Ordi\daten\hauptschluessel.bin").Hash -ne $vorher) { throw "Schlüssel geändert" }
+          if (@(Get-ChildItem C:\OrdiSicherung -Directory).Count -ne 2) { throw "Keine Sicherung vor der Aktualisierung" }
+
+      - name: Protokoll bei Fehler
+        if: failure()
+        shell: powershell
+        run: Get-ChildItem "$env:ProgramData\Ordi\protokoll" -ErrorAction SilentlyContinue | ForEach-Object { $_.Name; Get-Content $_.FullName -Tail 40 }

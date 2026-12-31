@@ -33,7 +33,7 @@ def liste(k: Kern, s: Sitzung, pid: str) -> list[dict[str, Any]]:
     ).fetchall():
         pos = []
         for x in k.conn.execute(
-            "SELECT * FROM ordi_plan_position WHERE plan_id = ? AND geloescht_am IS NULL ORDER BY erstellt_am, id",
+            "SELECT * FROM ordi_plan_position WHERE plan_id = ? AND geloescht_am IS NULL ORDER BY erstellt_am, rowid",
             (p["id"],),
         ):
             inhalt = json.loads(

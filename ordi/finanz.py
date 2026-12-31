@@ -262,7 +262,8 @@ _CSS = """@page{size:A4;margin:20mm 18mm}body{font:10.5pt/1.45 'Segoe UI',Arial,
 table{width:100%;border-collapse:collapse;margin:16px 0}th{text-align:left;border-bottom:1px solid #444;font-size:9pt}
 th,td{padding:4px 8px 4px 0;vertical-align:top}td{border-bottom:1px solid #ddd}.z{text-align:right;white-space:nowrap;padding-right:0}
 tr{break-inside:avoid}.summe td{border:0;border-top:1px solid #444;font-weight:600;font-size:12pt}
-.unterschrift{margin-top:60px;display:flex;gap:60px}.unterschrift div{flex:1;border-top:1px solid #444;padding-top:4px;font-size:9pt}"""
+.unterschrift{margin-top:60px;display:flex;gap:60px}.unterschrift div{flex:1;border-top:1px solid #444;padding-top:4px;font-size:9pt}
+@media screen{body{padding:28px 34px}}"""
 
 
 def _seite(titel: str, praxis: dict[str, Any], empfaenger: list[str], koerper: str) -> str:
