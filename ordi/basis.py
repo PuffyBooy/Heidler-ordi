@@ -29,6 +29,12 @@ STANDARD: dict[str, Any] = {
     "kalender_bis": "19:00",
     "kalender_raster_min": 15,
     "chairside": True,
+    "sms": False,
+    "sms_stunden": 26,
+    "sms_von": "08:00",
+    "sms_bis": "20:00",
+    "sms_absender": "",
+    "sms_text": "Erinnerung: Ihr Termin ist am {datum} um {uhrzeit} Uhr. Bei Verhinderung bitte anrufen: {telefon}. {ordination}",
 }
 
 

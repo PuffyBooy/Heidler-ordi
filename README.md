@@ -20,6 +20,7 @@ Praxissoftware für die Ordination Heidler, im Aufbau an Softdent angelehnt, mit
 | Stammdaten | F7 | Versicherung, Anamnese, Warnhinweise |
 | Finanz | F8 | Honorarnoten, Zahlungen, offene Beträge |
 | Termine | F9 | Tag und Woche je Raum, Warteliste, Status |
+| SMS-Erinnerung | | 26 Stunden vor dem Termin über websms, nur mit Einwilligung. [Einrichten](docs/sms-erinnerung.md) |
 | Paro, KFO | F10, F2 | Paro-Status, KFO-Eintragungen |
 | Chairside | | Aufnahme im Raum oder aus dem Kalender, Entwurf mit Beleg, Freigabe schreibt in die Kartei. Danach Vorschläge für Zahnschema, Heilkostenplan und Folgetermin. [Abschaltbar](docs/chairside.md) |
 
@@ -27,6 +28,7 @@ Praxissoftware für die Ordination Heidler, im Aufbau an Softdent angelehnt, mit
 
 - [Installation unter Windows](docs/installation-windows.md)
 - [Chairside: Ablauf, Vorschläge, Schalter](docs/chairside.md)
+- [Terminerinnerung per SMS](docs/sms-erinnerung.md)
 - [Umstieg von Softdent](docs/umstieg-von-softdent.md)
 - [Fehlercodes: was sie heißen und was zu tun ist](docs/fehlercodes.md)
 - [Grenzen und offene Punkte](docs/grenzen.md)

@@ -14,7 +14,7 @@ BEREICHE = {
     "1": "Anmeldung und Arbeitsplätze",
     "2": "Patient:innen, Kartei, Pläne, Dokumente",
     "3": "Finanz",
-    "4": "Kalender",
+    "4": "Kalender und SMS-Erinnerung",
     "5": "Chairside",
     "6": "Umstieg von Softdent",
     "7": "Verwaltung",

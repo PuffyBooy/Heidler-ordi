@@ -5,6 +5,10 @@ import { aufnahmeAusTermin, pruefe } from "./chairside.js";
 
 const K = { ab: null, tage: 5, raeume: null, monat: null, termine: [], vormerk: null, suche: null };
 const STAND = [["geplant", "Geplant"], ["wartet", "Wartet"], ["behandlung", "In Behandlung"], ["fertig", "Fertig"], ["nicht_erschienen", "Nicht erschienen"]];
+const zeitpunkt = (t) => new Date(t).toLocaleString("de-AT", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const SMS = { geplant: "geplant für", sendet: "wird gerade gesendet", gesendet: "gesendet", fehler: "vom SMS-Dienst abgelehnt. Bitte anrufen", unklar: "unklar, ob sie angekommen ist. Bei Bedarf anrufen", verpasst: "nicht rechtzeitig gesendet. Bei Bedarf anrufen", ohne_einwilligung: "keine, in den Stammdaten fehlt die Einwilligung", ohne_nummer: "keine, in den Stammdaten fehlt eine gültige Mobilnummer", weiterer: "keine eigene, es gilt die für den ersten Termin des Tages", zu_kurz: "keine, der Termin ist zu kurzfristig" };
+const smsText = (s) => `SMS-Erinnerung: ${SMS[s.status]}${s.zeit ? ` ${zeitpunkt(s.zeit)}` : ""}`;
+const smsProblem = (t) => ["fehler", "unklar", "verpasst"].includes(t.sms?.status) && t.stand === "geplant";
 const min = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 const zeit = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const montag = (iso) => plusTage(iso, -((alsDatum(iso).getDay() + 6) % 7));
@@ -84,7 +88,7 @@ export function terminFenster(t = {}) {
     knoepfe.push(["Absagen", () => { frage("Termin absagen?", `${tag(t.datum)}, ${t.von}: ${t.patient?.name ?? t.titel}`, "Absagen", async () => { if (await tun(() => api("POST", `/v1/termine/${t.id}/stornieren`), "Termin abgesagt")) { if (Z.pid) await tun(() => akteLaden()); await ladeKalender(); Z.neuZeichnen(); } }); }, "gefahr"]);
   }
   knoepfe.push(["Abbrechen"]);
-  fenster(t.id ? "Termin" : "Neuer Termin", [t.id && h("div", { class: "staende" }, STAND.map(([w, x]) => h("button", { type: "button", class: w === t.stand ? "an" : "", onclick: async (e) => { if (await stand(t.id, w)) e.target.closest("dialog").close(); } }, x))), formular], knoepfe);
+  fenster(t.id ? "Termin" : "Neuer Termin", [t.id && h("div", { class: "staende" }, STAND.map(([w, x]) => h("button", { type: "button", class: w === t.stand ? "an" : "", onclick: async (e) => { if (await stand(t.id, w)) e.target.closest("dialog").close(); } }, x))), formular, t.sms && h("p", { class: smsProblem(t) ? "warnzeile" : "klein" }, smsText(t.sms))], knoepfe);
 }
 
 async function stand(tid, w) {
@@ -151,7 +155,7 @@ export function kalenderAnsicht() {
     return h("button", { class: `termin ${t.stand}${t.patient ? "" : " sperre"}`, draggable: "true", style: { top: `${(b - von) * hoch}px`, height: `${Math.max((u - b) * hoch - 1, 15)}px`, background: farbe[t.art_id] ?? "#cdd9e5" }, title: `${t.von} bis ${t.bis} ${t.patient?.name ?? ""} ${t.titel}${t.notiz ? `\n${t.notiz}` : ""}`,
       onclick: (ev) => { ev.stopPropagation(); terminFenster(t); },
       ondragstart: (ev) => { K.zieh = t; K.griff = ev.clientY - ev.currentTarget.getBoundingClientRect().top; ev.dataTransfer.effectAllowed = "move"; ev.dataTransfer.setData("text/plain", ""); }, ondragend: () => { K.zieh = null; K.griff = 0; } },
-    h("b", {}, t.von), " ", t.patient?.name ?? t.titel, t.patient?.warnhinweis && h("span", { class: "marke rot" }, "!"), h("small", {}, t.patient ? `${t.titel}${t.behandler ? ` · ${t.behandler}` : ""}` : t.notiz));
+    h("b", {}, t.von), " ", t.patient?.name ?? t.titel, t.patient?.warnhinweis && h("span", { class: "marke rot" }, "!"), smsProblem(t) && h("span", { class: "marke rot", title: smsText(t.sms) }, "SMS"), h("small", {}, t.patient ? `${t.titel}${t.behandler ? ` · ${t.behandler}` : ""}` : t.notiz));
   };
   // Überschneidungen nebeneinander zeigen
   const legeAus = (liste) => {

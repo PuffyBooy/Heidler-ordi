@@ -74,7 +74,7 @@ Geht die Oberfläche nicht, zeigt am Server `ordi fehler` mit den Zusätzen `--c
 | OH-3010 | Honorarnote ist nicht überfällig | Erst nach dem Zahlungsziel mahnen. | Bedienung |
 | OH-3011 | Heute wurde schon gemahnt | Frühestens morgen wieder mahnen. | Bedienung |
 
-## 4xxx Kalender
+## 4xxx Kalender und SMS-Erinnerung
 
 | Code | Bedeutung | Was tun | Art |
 |---|---|---|---|
@@ -83,6 +83,13 @@ Geht die Oberfläche nicht, zeigt am Server `ordi fehler` mit den Zusätzen `--c
 | OH-4003 | Zeitraum ist ungültig oder zu lang | Kürzeren Zeitraum wählen. | Bedienung |
 | OH-4004 | Dauer ist ungültig | 5 bis 600 Minuten angeben. | Bedienung |
 | OH-4005 | Unbekannter Wartestand | Kalender neu laden. | Bedienung |
+| OH-4101 | Zugang zum SMS-Dienst fehlt | Unter Verwaltung › SMS-Erinnerung den API-Token von websms eintragen. | Bedienung |
+| OH-4102 | Mobilnummer ungültig | Nummer mit Vorwahl angeben, zum Beispiel 0664 oder +49, ohne Zusätze. | Bedienung |
+| OH-4103 | SMS-Dienst lehnt den Zugang ab | API-Token, Absender und Konto bei websms prüfen. Offene Erinnerungen gehen danach von selbst hinaus. | Fehler |
+| OH-4104 | SMS-Dienst nicht erreichbar oder Limit erreicht | Internet am Server und Guthaben bei websms prüfen. Es wird von selbst wiederholt. | Warnung |
+| OH-4105 | SMS-Dienst hat eine Erinnerung abgelehnt | Im Kalender ist der Termin markiert. Mobilnummer prüfen und die Person anrufen. | Warnung |
+| OH-4106 | Unklar, ob eine Erinnerung verschickt wurde | Wird nicht wiederholt, damit niemand zwei SMS bekommt. Im Kalender ist der Termin markiert, bei Bedarf anrufen. | Warnung |
+| OH-4107 | Erinnerung nicht rechtzeitig verschickt | Der Server war aus oder der Dienst nicht erreichbar. Im Kalender ist der Termin markiert, bei Bedarf anrufen. | Warnung |
 
 ## 5xxx Chairside
 

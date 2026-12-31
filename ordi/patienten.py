@@ -20,7 +20,7 @@ FELDER = (
     "nachname", "vorname", "titel", "anrede", "geburtsdatum", "svnr", "strasse", "plz", "ort", "land",
     "telefon", "mobil", "email", "versicherung", "versichert_bei", "zusatzversicherung", "beruf", "hausarzt",
     "zuweiser", "herkunft", "warnhinweis", "allergien", "medikamente", "erkrankungen", "notiz", "recall_am",
-    "rechnung_an",
+    "rechnung_an", "sms_einwilligung",
 )  # fmt: skip
 _GEWICHTE = (3, 7, 9, 0, 5, 8, 4, 2, 1, 6)
 
@@ -37,7 +37,8 @@ def _saeubern(daten: dict[str, Any]) -> dict[str, str]:
     d = {f: str(daten.get(f) or "").strip()[:2000] for f in FELDER}
     if not d["nachname"]:
         raise Problem(422, "name_fehlt", "Der Nachname fehlt")
-    for f, was in (("geburtsdatum", "Geburtsdatum"), ("recall_am", "Recall-Datum")):
+    for f, was in (("geburtsdatum", "Geburtsdatum"), ("recall_am", "Recall-Datum"),
+                   ("sms_einwilligung", "Einwilligung zur SMS")):  # fmt: skip
         if d[f]:
             try:
                 d[f] = date.fromisoformat(d[f]).isoformat()

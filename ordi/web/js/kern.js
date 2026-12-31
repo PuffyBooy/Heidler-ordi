@@ -111,9 +111,11 @@ export async function akteLaden(pid = Z.pid) {
 
 /** Schreiben und danach die Akte frisch anzeigen. */
 export async function schreibe(methode, pfad, daten, erfolg, optionen) {
-  const erg = await tun(() => api(methode, pfad, daten, optionen), erfolg);
-  if (Z.pid && Z.token) await tun(() => akteLaden());
+  const erg = await tun(() => api(methode, pfad, daten, optionen));
+  const geladen = !(Z.pid && Z.token) || (await tun(() => akteLaden()));
   Z.neuZeichnen();
+  // Erst jetzt melden: Wer nach der Meldung weitertippt, verliert sonst beim Neuzeichnen seine Eingabe
+  if (erg && geladen && erfolg) melde(erfolg);
   return erg;
 }
 

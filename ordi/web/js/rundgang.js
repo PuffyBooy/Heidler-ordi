@@ -64,7 +64,7 @@ const GRUPPEN = [
     ["Sicherung und neue Version", "Täglicher Betrieb am Server", () => einrichtung(8)],
     ["Anmelden", "Person wählen und PIN eingeben. Nach 5 falschen PINs ist sie 5 Minuten gesperrt", () => R.zurAnmeldung()]]],
   ["Empfang", "AS-B", [
-    ["Kalender und Warteliste", "Termine je Raum, Terminsuche, Verschieben mit der Maus", () => R.wechsle("termine")],
+    ["Kalender und Warteliste", "Termine je Raum, Terminsuche, Verschieben mit der Maus. Im Termin steht der Stand der SMS-Erinnerung", () => R.wechsle("termine")],
     ["Patient:innen suchen", "Name, Geburtsdatum oder Nummer", () => R.wechsle("suche")],
     ["Stammdaten", "Adresse, Versicherung, Allergien, Recall", akte("stammdaten")],
     ["Honorarnote und Zahlung", "Konto einer Patientin mit offener Rechnung", akte("finanz")],
@@ -87,6 +87,7 @@ const GRUPPEN = [
     ["Personen und Rollen", "Anlegen, neue PIN, entsperren", verw("personen")],
     ["Räume", "Behandlungsräume anlegen", verw("raeume")],
     ["Arbeitsplätze", "Kopplungscode erzeugen, verlorenes Gerät sperren", verw("plaetze")],
+    ["SMS-Erinnerung", "26 Stunden vor dem Termin, mit Test-SMS. In der Demo nachgestellt", verw("sms")],
     ["Umstieg von Softdent", "Listen prüfen und übernehmen", verw("import")],
     ["Chairside ein- und ausschalten", "Ein Schalter für alle Plätze", verw("chairside")],
     ["Fehler", "Was am Server oder an einem Platz schiefging, mit Code und Hilfe", verw("fehler")],

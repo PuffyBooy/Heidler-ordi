@@ -52,6 +52,13 @@ nummer;schluessel;stufe;titel;hilfe
 4003;zeitraum_ungueltig;hinweis;Zeitraum ist ungültig oder zu lang;Kürzeren Zeitraum wählen.
 4004;dauer_ungueltig;hinweis;Dauer ist ungültig;5 bis 600 Minuten angeben.
 4005;stand_ungueltig;hinweis;Unbekannter Wartestand;Kalender neu laden.
+4101;sms_zugang_fehlt;hinweis;Zugang zum SMS-Dienst fehlt;Unter Verwaltung › SMS-Erinnerung den API-Token von websms eintragen.
+4102;sms_nummer_ungueltig;hinweis;Mobilnummer ungültig;Nummer mit Vorwahl angeben, zum Beispiel 0664 oder +49, ohne Zusätze.
+4103;sms_zugang_abgelehnt;fehler;SMS-Dienst lehnt den Zugang ab;API-Token, Absender und Konto bei websms prüfen. Offene Erinnerungen gehen danach von selbst hinaus.
+4104;sms_nicht_erreichbar;warnung;SMS-Dienst nicht erreichbar oder Limit erreicht;Internet am Server und Guthaben bei websms prüfen. Es wird von selbst wiederholt.
+4105;sms_abgelehnt;warnung;SMS-Dienst hat eine Erinnerung abgelehnt;Im Kalender ist der Termin markiert. Mobilnummer prüfen und die Person anrufen.
+4106;sms_unklar;warnung;Unklar, ob eine Erinnerung verschickt wurde;Wird nicht wiederholt, damit niemand zwei SMS bekommt. Im Kalender ist der Termin markiert, bei Bedarf anrufen.
+4107;sms_verpasst;warnung;Erinnerung nicht rechtzeitig verschickt;Der Server war aus oder der Dienst nicht erreichbar. Im Kalender ist der Termin markiert, bei Bedarf anrufen.
 5001;chairside_aus;hinweis;Chairside ist ausgeschaltet;Einschalten unter Verwaltung › Chairside.
 5002;einwilligung_fehlt;hinweis;Einwilligung zur Aufnahme fehlt;Einwilligung in der Akte unter Chairside eintragen.
 5003;raum_belegt;hinweis;Im Raum läuft schon eine Aufnahme;Die laufende Aufnahme zuerst beenden.

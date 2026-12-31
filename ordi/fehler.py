@@ -246,6 +246,11 @@ _DIENSTE = {
     "job_fehler": "auftrag_fehler",
     "uebernahme_fehler": "uebernahme_fehler",
     "vorschlag_fehler": "vorschlag_fehler",
+    "sms_zugang_abgelehnt": "sms_zugang_abgelehnt",
+    "sms_nicht_erreichbar": "sms_nicht_erreichbar",
+    "sms_abgelehnt": "sms_abgelehnt",
+    "sms_unklar": "sms_unklar",
+    "sms_verpasst": "sms_verpasst",
 }
 
 
