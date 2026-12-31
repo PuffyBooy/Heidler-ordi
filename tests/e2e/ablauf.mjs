@@ -46,13 +46,19 @@ await schritt("falsche PIN, dann richtige", async () => {
 });
 await schritt("suchen und öffnen", async () => {
   await s.getByLabel("Patient:innen suchen").fill("must an");
-  await s.locator("tbody tr", { hasText: "Muster Anna" }).waitFor(); await bild("suche");
-  await s.keyboard.press("Enter"); await s.locator("#eingabe").waitFor();
+  const nur = async (n) => { await s.waitForFunction((x) => { const z = [...document.querySelectorAll("tbody tr")]; return z.length === 1 && z[0].textContent.includes(x); }, n); };
+  await nur("Muster Anna"); await bild("suche");
+  // Schneller getippt, als der Server antwortet: Enter wartet auf die passende Liste und öffnet nicht die alte erste Zeile
+  await s.getByLabel("Patient:innen suchen").fill("beisp"); await nur("Beispiel Bernd");
+  await s.route(/patienten\?suche=must/, async (r) => { await new Promise((f) => setTimeout(f, 500)); await r.continue(); });
+  await s.getByLabel("Patient:innen suchen").fill("must an"); await s.keyboard.press("Enter"); await s.locator("#eingabe").waitFor();
+  assert.match(await s.locator(".pat-name").textContent(), /MUSTER/); await s.unroute(/patienten\?suche=must/);
   for (const t of ["Allergien", "Erkrankungen", "Medikamente"]) await s.locator(".warnung span", { hasText: t }).waitFor();
 });
 await schritt("Eingabezeile", async () => {
+  const vorher = await zeile("Kompositfüllung zweiflächig").count();
   await s.keyboard.type("36 mo K2"); await s.keyboard.press("Enter"); await meldung("K2 eingetragen");
-  await zeile("Kompositfüllung zweiflächig").last().waitFor();
+  await zeile("Kompositfüllung zweiflächig").nth(vorher).waitFor(); // erst weitertippen, wenn neu gezeichnet ist
   await s.keyboard.type("37 K2"); await s.keyboard.press("Enter"); await meldung("Bitte die Flächen angeben");
   await knopf("XX").click();
 });
@@ -91,20 +97,21 @@ await schritt("Paro", async () => {
   assert.match(await s.locator(".kopfzeile b").textContent(), /ab 4 mm/); await bild("paro");
 });
 await schritt("Kalender", async () => {
+  // je nach Uhrzeit liegt dort schon etwas
+  const gespeichert = async () => { const trotzdem = knopf("Trotzdem eintragen"); await trotzdem.or(s.locator(".meldung")).waitFor(); if (await trotzdem.count()) await trotzdem.click(); await meldung("Termin gespeichert"); };
   await s.keyboard.press("F9"); await s.locator(".termin").first().waitFor();
   const vorher = await s.locator(".termin").count();
   await knopf("Terminsuche").click(); await knopf("Suchen", fenster()).click(); await fenster().locator(".freie button").nth(3).click();
   await knopf("Speichern", fenster()).click(); await meldung("Termin gespeichert");
   await s.locator(".termin", { hasText: "Muster" }).first().click(); await knopf("Wartet", fenster()).click(); await s.locator(".warte.wartet", { hasText: "Muster" }).waitFor();
   assert.ok((await s.locator(".termin").count()) >= vorher);
-  await s.locator(".spalte.heute").last().click({ position: { x: 20, y: 990 } }); await fenster().getByLabel("Patient:in").fill("beisp"); await fenster().locator(".treffer button").first().click(); await knopf("Speichern", fenster()).click(); await meldung("Termin gespeichert");
+  await s.locator(".spalte.heute").last().click({ position: { x: 20, y: 990 } }); await fenster().getByLabel("Patient:in").fill("beisp"); await fenster().locator(".treffer button").first().click(); await s.locator(".meldung").waitFor({ state: "detached" }); await knopf("Speichern", fenster()).click(); await gespeichert();
   await bild("kalender");
   await s.locator(".spalte.heute .termin", { hasText: "Beispiel" }).nth(1).waitFor(); await s.locator(".meldung").waitFor({ state: "detached" }); // erst ziehen, wenn neu gezeichnet ist
   const q = s.locator(".termin", { hasText: "Beispiel" }).first(), oben = await q.evaluate((e) => e.style.top), tag = await q.evaluate((e) => e.parentElement.dataset.datum);
   await q.evaluate((e) => e.scrollIntoView({ block: "center" })); // sonst rollt der Browser mitten im Ziehen
   await q.dragTo(s.locator(`.spalte[data-datum="${tag}"][data-raum]`).last(), { targetPosition: { x: 20, y: 440 } });
-  const trotzdem = knopf("Trotzdem eintragen"); await trotzdem.or(s.locator(".meldung")).waitFor(); if (await trotzdem.count()) await trotzdem.click(); // je nach Uhrzeit liegt dort schon etwas
-  await meldung("Termin gespeichert");
+  await gespeichert();
   await s.waitForFunction((alt) => { const t = [...document.querySelectorAll(".termin")].find((e) => e.textContent.includes("Beispiel")); return t && t.style.top !== alt; }, oben); // die Meldung kommt vor dem Neuzeichnen
 });
 const ausKalender = async () => { await s.keyboard.press("F9"); await s.locator(".spalte.heute .termin", { hasText: "Muster Anna" }).first().click(); await bild("termin-aufnahme"); await knopf("Aufnahme starten", fenster()).click(); };
