@@ -8,7 +8,7 @@ const nein = (status, code, title, vorfall) => { throw new ApiFehler(status, { c
 const jetzt = () => new Date().toISOString();
 const vorMin = (n) => new Date(Date.now() - n * 60000).toISOString();
 const SITZUNG_MIN = 60; // wie sitzung_mac_min in chairside/config.py
-const FELDER = ["nachname", "vorname", "titel", "anrede", "geburtsdatum", "svnr", "strasse", "plz", "ort", "land", "telefon", "mobil", "email", "versicherung", "versichert_bei", "zusatzversicherung", "beruf", "hausarzt", "zuweiser", "herkunft", "warnhinweis", "allergien", "medikamente", "erkrankungen", "notiz", "recall_am", "rechnung_an"];
+const FELDER = ["nachname", "vorname", "titel", "anrede", "geburtsdatum", "svnr", "strasse", "plz", "ort", "land", "telefon", "mobil", "email", "versicherung", "versichert_bei", "zusatzversicherung", "beruf", "hausarzt", "zuweiser", "herkunft", "warnhinweis", "allergien", "medikamente", "erkrankungen", "notiz", "recall_am", "rechnung_an", "sms_einwilligung"];
 const klon = (x) => structuredClone(x);
 /** Wie Sammler.melden in ordi/fehler.py: gleiche Fehler zählen, die letzten 20 Vorfälle aufheben */
 function sammle(schluessel, quelle, { typ = "", aufruf = "", spur = [], ort = spur.at(-1)?.replace(/:\d+/, "") ?? "", anzahl = 1, platz = "", zeit = jetzt() } = {}) {
@@ -24,7 +24,7 @@ const leistung = (code) => D.start.katalog.find((l) => l.code === code);
 async function starte() {
   const g = await (await fetch("demo-daten.json")).json();
   const heute = isoTag(new Date());
-  D = { ...g, heute, patienten: [], kartei: [], plaene: [], rechnungen: [], zahlungen: [], termine: [], paro: [], dokumente: [], codes: [], protokoll: [], sitzung: null, behandlungen: [], aufgaben: [], vorschlaege: [], woerter: [], einwilligungen: {}, fehler: [] };
+  D = { ...g, heute, patienten: [], kartei: [], plaene: [], rechnungen: [], zahlungen: [], termine: [], paro: [], dokumente: [], codes: [], protokoll: [], sitzung: null, behandlungen: [], aufgaben: [], vorschlaege: [], woerter: [], einwilligungen: {}, fehler: [], sms: { zugang: true, test: null } };
   Object.assign(D.start, { version: "Demo", testmodus: true, heute, raeume: [{ id: "R1", name: "O1" }, { id: "R2", name: "O2" }, { id: "R3", name: "O3" }] });
   const U = (id_, kuerzel, anzeigename, rollen) => ({ id: id_, kuerzel, anzeigename, rollen, aktiv: true, pin: Object.fromEntries(g.pins)[kuerzel], fehl: 0, sperre: 0 });
   D.benutzer = [U("U1", "DR-A", "Dr. Platzhalter A", ["arzt"]), U("U2", "AS-B", "Assistenz Platzhalter B", ["assistenz", "verwaltung"]), U("U3", "ADMIN", "Verwaltungskonto", ["admin"])];
@@ -34,12 +34,13 @@ async function starte() {
   sammle("sicherung_fehler", "hintergrund", { typ: "FileNotFoundError", spur: ["ordi/cli.py:178 sichern"], zeit: vorMin(3 * 1440) });
   sammle("server_nicht_erreichbar", "oberflaeche", { aufruf: "Bereich termine", anzahl: 3, platz: "Ordination 1", zeit: vorMin(190) });
   D.start.einstellungen.adresse = "Musterstraße 1\n0000 Musterort";
+  Object.assign(D.start.einstellungen, { telefon: "01 000 00 00", sms: true });
   D.start.einstellungen.iban = "AT00 0000 0000 0000 0000";
-  const P = (nachname, vorname, geburtsdatum, rest = {}) => { const p = { ...Object.fromEntries(FELDER.map((f) => [f, ""])), id: id(), nr: D.patienten.length + 1, stand: 1, archiviert: false, svnr_gueltig: null, nachname, vorname, geburtsdatum, versicherung: "Platzhalterkasse", ort: "Musterort", ...rest }; D.patienten.push(p); return p.id; };
-  const muster = P("Muster", "Anna", "1960-10-01", { allergien: "Platzhalter-Allergie", strasse: "Musterweg 1", plz: "0000", recall_am: plusTage(heute, 90) });
+  const P = (nachname, vorname, geburtsdatum, rest = {}) => { const p = { ...Object.fromEntries(FELDER.map((f) => [f, ""])), id: id(), nr: D.patienten.length + 1, stand: 1, archiviert: false, svnr_gueltig: null, nachname, vorname, geburtsdatum, versicherung: "Platzhalterkasse", ort: "Musterort", mobil: `0664 000 00 ${String(D.patienten.length + 1).padStart(2, "0")}`, sms_einwilligung: plusTage(heute, -30), ...rest }; D.patienten.push(p); return p.id; };
+  const muster = P("Muster", "Anna", "1960-10-01", { allergien: "Platzhalter-Allergie", erkrankungen: "Platzhalter-Erkrankung A\nPlatzhalter-Erkrankung B", medikamente: "Platzhalter-Medikament", strasse: "Musterweg 1", plz: "0000", recall_am: plusTage(heute, 90) });
   const beispiel = P("Beispiel", "Bernd", "1984-03-12", { versicherung: "Privat", recall_am: plusTage(heute, -20) });
   const clara = P("Platzhalter", "Clara", "2015-07-30");
-  const rest = [P("Erfunden", "Emil", "1972-05-05", { warnhinweis: "Demo-Warnhinweis" }), P("Demo", "Doris", "1991-11-23"), P("Testmann", "Theo", "1955-02-14", { recall_am: plusTage(heute, -3) }), P("Fiktiv", "Franziska", "2001-08-08"), P("Ohnename", "Otto", "1948-12-01")];
+  const rest = [P("Erfunden", "Emil", "1972-05-05", { warnhinweis: "Demo-Warnhinweis" }), P("Demo", "Doris", "1991-11-23", { sms_einwilligung: "" }), P("Testmann", "Theo", "1955-02-14", { erkrankungen: "Platzhalter-Erkrankung C", recall_am: plusTage(heute, -3) }), P("Fiktiv", "Franziska", "2001-08-08", { mobil: "" }), P("Ohnename", "Otto", "1948-12-01")];
   const vor = (n) => plusTage(heute, -n);
   const status = (pid, zahn, code, flaechen = "") => zeile(pid, { art: "status", zahn, code, flaechen, datum: vor(400) });
   ["18", "28", "38", "48", "46"].forEach((z) => status(muster, z, "fehlt"));
@@ -53,7 +54,7 @@ async function starte() {
   const plan2 = neuerPlan(muster, "Brücke 47 bis 45"); [["VMK", "47"], ["BrG", "46"], ["VMK", "45"]].forEach(([code, zahn]) => position(plan2, { code, zahn }));
   const r = rechnung(muster, [mh], vor(40)); r.faellig_am = vor(26);
   const montag = plusTage(heute, -((alsDatum(heute).getDay() + 6) % 7));
-  const T = (n, raum_id, von, bis, art_id, pid, rest_ = {}) => D.termine.push({ id: id(), datum: n === null ? heute : plusTage(montag, n), von, bis, raum_id, behandler_id: "U1", art_id, patient_id: pid, titel: D.start.terminarten.find((a) => a.id === art_id).name, notiz: "", stand: "geplant", angekommen_am: null, ...rest_ });
+  const T = (n, raum_id, von, bis, art_id, pid, rest_ = {}) => D.termine.push({ id: id(), datum: n === null ? heute : plusTage(montag, n), von, bis, raum_id, behandler_id: "U1", art_id, patient_id: pid, titel: D.start.terminarten.find((a) => a.id === art_id).name, notiz: "", stand: "geplant", angekommen_am: null, seit: vorMin(14 * 1440), ...rest_ });
   const w = (alsDatum(heute).getDay() + 6) % 7;
   T(null, "R1", "08:00", "08:45", "behandlung", muster); T(null, "R1", "09:00", "09:30", "kontrolle", beispiel); T(null, "R2", "08:30", "09:30", "mundhygiene", rest[1], { stand: "wartet", angekommen_am: new Date(Date.now() - 7 * 60000).toISOString() });
   T(null, "R2", "10:00", "11:00", "chirurgie", rest[2]); T(null, "R1", "10:15", "11:00", "prothetik", rest[4]); T(null, "R3", "09:00", "09:15", "schmerz", rest[0], { stand: "behandlung", angekommen_am: jetzt() }); T(null, "R1", "12:00", "13:00", "sperre", null, { titel: "Mittagspause" }); T(null, "R3", "14:00", "14:30", "kontrolle", clara);
@@ -130,16 +131,29 @@ const TEAM = ["arzt", "assistenz", "verwaltung"], BEHANDELN = ["arzt", "assisten
 const RECHTE = [
   [/ \/(demo\/|v1\/anmelden\/|v1\/geraete\/koppeln$)/, null],
   [/^GET \/(ordi\/start|v1\/ich|v1\/benutzer|v1\/system\/status|ordi\/fehlercodes)$|\/v1\/abmelden$|^POST \/ordi\/fehler$/, []],
-  [/^PUT \/ordi\/einstellungen|\/ordi\/(umstieg|server|fehler|test\/fehler|chairside\/offen)|^POST \/v1\/(benutzer|raeume)| \/v1\/(geraete|audit)/, ADMIN],
+  [/^PUT \/ordi\/einstellungen|\/ordi\/(umstieg|server|sms|fehler|test\/fehler|chairside\/offen)|^POST \/v1\/(benutzer|raeume)| \/v1\/(geraete|audit)/, ADMIN],
   [/^PUT \/ordi\/katalog/, ["admin", "arzt", "verwaltung"]],
   [/\/v1\/lernbausteine|^DELETE \/ordi\/dokumente|\/freigabe|\/antwort$|^PATCH \/v1\/behandlungen/, ["arzt"]],
   [/^(POST|PUT|DELETE) \/ordi\/(patienten\/\w+\/(kartei|paro)|kartei)|^(POST|PATCH|DELETE) \/ordi\/(patienten\/\w+\/plaene|plaene|planpositionen)|\/ordi\/test\/|\/v1\/behandlungen/, BEHANDELN],
   [/./, TEAM],
 ];
 /** Was der Server ins Protokoll schreibt, hier nur die wichtigsten Aktionen */
-const PROTOKOLL = [["GET", /\/akte$/, "akte_geoeffnet"], ["POST", /\/kartei$/, "kartei_eingetragen"], ["PUT", /\/ordi\/kartei\//, "kartei_geaendert"], ["DELETE", /\/ordi\/kartei\//, "kartei_geloescht"], ["PUT", /\/ordi\/patienten\/\w+$/, "stammdaten_geaendert"], ["POST", /\/ordi\/patienten$/, "patient_angelegt"], ["POST", /\/plaene$/, "plan_angelegt"], ["POST", /\/rechnungen$/, "rechnung_erstellt"], ["POST", /\/zahlungen$/, "zahlung_gebucht"], ["POST", /\/ordi\/termine$/, "termin_geaendert"], ["PUT", /\/ordi\/termine\//, "termin_geaendert"], ["PUT", /\/einstellungen$/, "einstellungen_geaendert"], ["PUT", /\/katalog\//, "katalog_geaendert"], ["POST", /\/freigabe$/, "freigabe_ok"], ["POST", /\/v1\/benutzer$/, "benutzer_angelegt"], ["POST", /\/pin-zuruecksetzen$/, "benutzer_pin_zurueckgesetzt"], ["POST", /\/entsperren$/, "benutzer_entsperrt"], ["POST", /\/deaktivieren$/, "benutzer_deaktiviert"], ["POST", /\/widerrufen$/, "geraet_widerrufen"], ["POST", /\/v1\/raeume$/, "raum_angelegt"]];
-const kurz = (p) => ({ ...p, telefon: p.mobil || p.telefon, warnhinweis: !!(p.warnhinweis || p.allergien) });
-const alsTermin = (t) => { const p = D.patienten.find((x) => x.id === t.patient_id); return { ...t, behandler: kuerzelVon(t.behandler_id), patient: p ? { ...kurz(p), name: `${p.nachname} ${p.vorname}` } : null, behandlung: null }; };
+const PROTOKOLL = [["GET", /\/akte$/, "akte_geoeffnet"], ["POST", /\/kartei$/, "kartei_eingetragen"], ["PUT", /\/ordi\/kartei\//, "kartei_geaendert"], ["DELETE", /\/ordi\/kartei\//, "kartei_geloescht"], ["PUT", /\/ordi\/patienten\/\w+$/, "stammdaten_geaendert"], ["POST", /\/ordi\/patienten$/, "patient_angelegt"], ["POST", /\/plaene$/, "plan_angelegt"], ["POST", /\/rechnungen$/, "rechnung_erstellt"], ["POST", /\/zahlungen$/, "zahlung_gebucht"], ["POST", /\/ordi\/termine$/, "termin_geaendert"], ["PUT", /\/ordi\/termine\//, "termin_geaendert"], ["PUT", /\/einstellungen$/, "einstellungen_geaendert"], ["PUT", /\/sms\/zugang$/, "sms_zugang_geaendert"], ["POST", /\/sms\/test$/, "sms_test"], ["PUT", /\/katalog\//, "katalog_geaendert"], ["POST", /\/freigabe$/, "freigabe_ok"], ["POST", /\/v1\/benutzer$/, "benutzer_angelegt"], ["POST", /\/pin-zuruecksetzen$/, "benutzer_pin_zurueckgesetzt"], ["POST", /\/entsperren$/, "benutzer_entsperrt"], ["POST", /\/deaktivieren$/, "benutzer_deaktiviert"], ["POST", /\/widerrufen$/, "geraet_widerrufen"], ["POST", /\/v1\/raeume$/, "raum_angelegt"]];
+/** Wie faellig() und lagen() in ordi/sms.py. Verschickt wird nichts, was fällig war, gilt als gesendet. */
+function smsLage(t, p) {
+  const e = D.start.einstellungen, uhr = (d, m) => { const x = alsDatum(d); x.setMinutes(m); return x; };
+  const beginn = uhr(t.datum, min(t.von)), jetzt_ = new Date();
+  if (!e.sms) return null;
+  let wann = new Date(beginn - e.sms_stunden * 3600000);
+  const tag_ = isoTag(wann), abends = uhr(wann < uhr(tag_, min(e.sms_von)) ? plusTage(tag_, -1) : tag_, min(e.sms_bis) - 60);
+  if (wann > abends) wann = abends;
+  const grund = D.termine.some((x) => x !== t && x.patient_id === p.id && x.datum === t.datum && x.von < t.von) ? "weiterer" : !p.sms_einwilligung ? "ohne_einwilligung" : !/^(\+|0)[\d\s/().-]{8,}$/.test(p.mobil.trim()) ? "ohne_nummer" : new Date(t.seit) > wann ? "zu_kurz" : "";
+  if (grund) return beginn > jetzt_ && t.stand === "geplant" ? { status: grund, zeit: null } : null;
+  if (wann <= jetzt_) return { status: "gesendet", zeit: wann.toISOString() };
+  return t.stand === "geplant" ? { status: "geplant", zeit: wann.toISOString() } : null;
+}
+const kurz = (p) => ({ ...p, telefon: p.mobil || p.telefon, warnhinweis: !!(p.warnhinweis || p.allergien || p.erkrankungen || p.medikamente) });
+const alsTermin = (t) => { const p = D.patienten.find((x) => x.id === t.patient_id); return { ...t, behandler: kuerzelVon(t.behandler_id), patient: p ? { ...kurz(p), name: `${p.nachname} ${p.vorname}` } : null, behandlung: null, sms: p ? smsLage(t, p) : null }; };
 const min = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)), zeit = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
 function behandlung(bid) {
@@ -195,8 +209,8 @@ const R = [
   ["POST", "/v1/abmelden", () => { D.sitzung = null; return {}; }],
   ["GET", "/v1/ich", () => ichBin(wer())],
   ["GET", "/ordi/start", () => ({ ...D.start, offene_fehler: hat("admin") ? D.fehler.filter((f) => f.status === "offen").length : 0 })],
-  ["PUT", "/ordi/einstellungen", (_, w) => Object.assign(D.start.einstellungen, w)],
-  ["PUT", "/ordi/katalog/:c", ([c], w) => { const l = leistung(c); if (l) Object.assign(l, w); else D.start.katalog.push({ code: c, sort: 999, ...w }); return D.start.katalog; }],
+  ["PUT", "/ordi/einstellungen", (_, w) => { if (w.sms_text !== undefined && !["{datum}", "{uhrzeit}"].every((x) => w.sms_text.includes(x))) nein(422, "einstellung_ungueltig", "Der SMS-Text braucht {datum} und {uhrzeit}. Möglich sind noch {ordination} und {telefon}"); return Object.assign(D.start.einstellungen, w); }],
+  ["PUT", "/ordi/katalog/:c", ([c], w) => { const l = leistung(c); if (l) Object.assign(l, w, w.preis_cent !== l.preis_cent && { preis_grundlage: "" }); else D.start.katalog.push({ code: c, sort: 999, ...w }); return D.start.katalog; }],
   ["GET", "/ordi/patienten", (_, __, q) => {
     const norm = (s) => s.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss"), worte = norm(q.get("suche") ?? "").split(/\s+/).filter(Boolean);
     return D.patienten.filter((p) => (q.get("archiv") === "true" || !p.archiviert) && worte.every((w) => norm(`${p.nachname} ${p.vorname} ${p.ort}`).split(" ").some((n) => n.startsWith(w)) || w === String(p.nr) || (/\d/.test(w) && (tag(p.geburtsdatum).startsWith(w) || p.svnr.startsWith(w))))).map(kurz).sort((a, b) => (String(b.nr) === q.get("suche")) - (String(a.nr) === q.get("suche")) || a.nachname.localeCompare(b.nachname, "de"));
@@ -329,6 +343,10 @@ const R = [
   ["POST", "/v1/geraete/:g/widerrufen", ([g]) => { D.geraete.find((x) => x.id === g).widerrufen = true; return {}; }],
   ["POST", "/v1/raeume", (_, w) => { D.start.raeume.push({ id: id(), name: w.name }); return {}; }],
   ["GET", "/v1/system/status", () => ({ platte_frei_prozent: 80, modelle: { llm: "Beispielantwort", asr: "Beispielgespräch" }, zertifikat_laeuft_ab: plusTage(D.heute, 312), tote_jobs: 0 })],
+  // SMS-Erinnerung: nachgestellt, es geht nichts hinaus
+  ["GET", "/ordi/sms", () => { const n = D.termine.map((t) => alsTermin(t).sms?.status); return { zugang: D.sms.zugang, simuliert: true, geplant: n.filter((x) => x === "geplant").length, gesendet: n.filter((x) => x === "gesendet").length, nicht_gesendet: 0, test: D.sms.test }; }],
+  ["PUT", "/ordi/sms/zugang", () => { D.sms.zugang = true; return {}; }],
+  ["POST", "/ordi/sms/test", (_, w) => { if (!/^(\+|0)[\d\s/().-]{8,}$/.test(w.nummer.trim())) nein(422, "sms_nummer_ungueltig", "Das ist keine gültige Mobilnummer"); D.sms.test = { id: id(), status: "gesendet", dienst_code: 2000, meldung: "" }; return { id: D.sms.test.id }; }],
   ["GET", "/ordi/fehlercodes", () => D.fehlercodes],
   ["GET", "/ordi/fehler", () => D.fehler.toSorted((a, b) => (a.status === "erledigt") - (b.status === "erledigt") || b.zuletzt.localeCompare(a.zuletzt))],
   ["POST", "/ordi/fehler", (_, w) => ({ vorfall: sammle(w.schluessel, "oberflaeche", { typ: w.typ, aufruf: w.bereich && `Bereich ${w.bereich}`, spur: w.spur.toReversed(), anzahl: w.anzahl, platz: D.geraete.find((g) => g.id === D.sitzung.geraet)?.name }) })],
@@ -348,8 +366,8 @@ function termin(w, tid) {
   if (w.bis <= w.von) nein(422, "zeit_ungueltig", "Das Ende muss nach dem Beginn liegen");
   if (!w.trotzdem) { const k = D.termine.find((t) => t.id !== tid && t.datum === w.datum && t.von < w.bis && t.bis > w.von && (t.raum_id === w.raum_id || (w.behandler_id && t.behandler_id === w.behandler_id) || (w.patient_id && t.patient_id === w.patient_id))); if (k) nein(409, "ueberschneidung", `${k.raum_id === w.raum_id ? "In diesem Raum" : k.behandler_id === w.behandler_id ? "Für diese:n Behandler:in" : "Für diese:n Patient:in"} gibt es zu dieser Zeit schon einen Termin`); }
   const { trotzdem, ...d } = w;
-  if (tid) { Object.assign(D.termine.find((t) => t.id === tid), d); return { id: tid }; }
-  const t = { id: id(), stand: "geplant", angekommen_am: null, ...d };
+  if (tid) { const t = D.termine.find((x) => x.id === tid); if (["datum", "von", "patient_id"].some((f) => t[f] !== d[f])) t.seit = jetzt(); Object.assign(t, d); return { id: tid }; }
+  const t = { id: id(), stand: "geplant", angekommen_am: null, seit: jetzt(), ...d };
   D.termine.push(t);
   return { id: t.id };
 }

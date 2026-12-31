@@ -8,7 +8,7 @@ import { fehlerAnsicht } from "./fehlerliste.js";
 let bereich = "praxis";
 export const zeigeBereich = (k) => { bereich = k; };
 const zeitpunkt = (t) => new Date(t).toLocaleString("de-AT", { dateStyle: "short", timeStyle: "short" });
-const AKTION = { anmeldung_ok: "Angemeldet", anmeldung_fehler: "Falsche PIN", akte_geoeffnet: "Akte geöffnet", kartei_eingetragen: "In die Kartei eingetragen", kartei_geaendert: "Karteizeile geändert", kartei_geloescht: "Karteizeile gelöscht", stammdaten_geaendert: "Stammdaten geändert", patient_angelegt: "Patient:in angelegt", plan_angelegt: "Heilkostenplan angelegt", plan_geaendert: "Heilkostenplan geändert", rechnung_erstellt: "Honorarnote erstellt", rechnung_storniert: "Honorarnote storniert", zahlung_gebucht: "Zahlung gebucht", termin_angelegt: "Termin angelegt", termin_geaendert: "Termin geändert", termin_stand: "Warteliste geändert", freigabe_ok: "Eintrag freigegeben", einstellungen_geaendert: "Einstellungen geändert", katalog_geaendert: "Leistungskatalog geändert", geraet_gekoppelt: "Arbeitsplatz gekoppelt", geraet_widerrufen: "Arbeitsplatz gesperrt", benutzer_angelegt: "Person angelegt", benutzer_entsperrt: "Person entsperrt", benutzer_deaktiviert: "Zugang gesperrt", benutzer_pin_zurueckgesetzt: "Neue PIN vergeben", raum_angelegt: "Raum angelegt", fehler_erledigt: "Fehler als erledigt markiert", fehler_wieder_offen: "Fehler wieder geöffnet" };
+const AKTION = { anmeldung_ok: "Angemeldet", anmeldung_fehler: "Falsche PIN", akte_geoeffnet: "Akte geöffnet", kartei_eingetragen: "In die Kartei eingetragen", kartei_geaendert: "Karteizeile geändert", kartei_geloescht: "Karteizeile gelöscht", stammdaten_geaendert: "Stammdaten geändert", patient_angelegt: "Patient:in angelegt", plan_angelegt: "Heilkostenplan angelegt", plan_geaendert: "Heilkostenplan geändert", rechnung_erstellt: "Honorarnote erstellt", rechnung_storniert: "Honorarnote storniert", zahlung_gebucht: "Zahlung gebucht", termin_angelegt: "Termin angelegt", termin_geaendert: "Termin geändert", termin_stand: "Warteliste geändert", freigabe_ok: "Eintrag freigegeben", einstellungen_geaendert: "Einstellungen geändert", katalog_geaendert: "Leistungskatalog geändert", geraet_gekoppelt: "Arbeitsplatz gekoppelt", geraet_widerrufen: "Arbeitsplatz gesperrt", benutzer_angelegt: "Person angelegt", benutzer_entsperrt: "Person entsperrt", benutzer_deaktiviert: "Zugang gesperrt", benutzer_pin_zurueckgesetzt: "Neue PIN vergeben", raum_angelegt: "Raum angelegt", sms_erinnerung: "SMS-Erinnerung", sms_test: "Test-SMS geschickt", sms_zugang_geaendert: "SMS-Zugang geändert", fehler_erledigt: "Fehler als erledigt markiert", fehler_wieder_offen: "Fehler wieder geöffnet" };
 const zeilenKopf = (...t) => h("thead", {}, h("tr", {}, t.map((x) => h("th", {}, x))));
 export const startNeu = async () => { Z.start = await api("GET", "/ordi/start"); };
 const nochmal = async () => { await tun(startNeu); Z.neuZeichnen(); };
@@ -38,7 +38,8 @@ const BEREICHE = {
     const ohne = Z.start.katalog.filter((l) => l.aktiv && l.abrechnung === "P" && !l.preis_cent).length;
     const darf = hat("admin", "arzt", "verwaltung");
     return [h("div", { class: "kopfzeile" }, h("span", {}, ohne ? `${ohne} Privatleistungen haben noch keinen Preis.` : "Alle Privatleistungen haben einen Preis."), darf && h("button", { class: "haupt", onclick: () => bearbeite() }, "Neue Leistung")),
-      h("table", { class: "liste klickbar" }, zeilenKopf("Kürzel", "Bezeichnung", "Platz", "Abrechnung", "Preis €", chairsideAn() ? "Chairside" : ""), h("tbody", {}, Z.start.katalog.map((l) => h("tr", { class: l.aktiv ? "" : "alt", tabindex: darf ? 0 : null, onclick: () => darf && bearbeite(l), onkeydown: (e) => { if (darf && e.key === "Enter") bearbeite(l); } }, h("td", { class: "kuerzel" }, l.code), h("td", {}, l.name), h("td", {}, l.leiste === "raster" ? l.gruppe : l.leiste), h("td", {}, l.abrechnung === "K" ? "Kasse" : "Privat"), h("td", { class: "zahl" }, l.preis_cent ? euro(l.preis_cent) : "–"), h("td", {}, chairsideAn() && l.chairside)))))];
+      Z.start.preisquelle && h("p", { class: "hinweis" }, "Preise in dieser Demo: ", h("a", { href: Z.start.preisquelle.url, target: "_blank", rel: "noopener" }, Z.start.preisquelle.text), ". Ohne Preis bleibt, was dort fehlt oder nicht eindeutig zuzuordnen ist, und alles, was die Kasse zahlt."),
+      h("table", { class: "liste klickbar" }, zeilenKopf("Kürzel", "Bezeichnung", "Platz", "Abrechnung", "Preis €", chairsideAn() ? "Chairside" : ""), h("tbody", {}, Z.start.katalog.map((l) => h("tr", { class: l.aktiv ? "" : "alt", tabindex: darf ? 0 : null, onclick: () => darf && bearbeite(l), onkeydown: (e) => { if (darf && e.key === "Enter") bearbeite(l); } }, h("td", { class: "kuerzel" }, l.code), h("td", {}, l.name, l.preis_grundlage && h("div", { class: "leise" }, `Richtlinie: ${l.preis_grundlage}`)), h("td", {}, l.leiste === "raster" ? l.gruppe : l.leiste), h("td", {}, l.abrechnung === "K" ? "Kasse" : "Privat"), h("td", { class: "zahl" }, l.preis_cent ? euro(l.preis_cent) : "–"), h("td", {}, chairsideAn() && l.chairside)))))];
   }],
   personen: ["Personen", async () => {
     const l = await api("GET", "/v1/benutzer");
@@ -63,6 +64,39 @@ const BEREICHE = {
       fenster("Kopplungscode", [h("p", { class: "gross-code" }, r.code), h("p", {}, "Am neuen Platz eingeben. Der Code gilt 10 Minuten und nur einmal.")]);
     }], ["Abbrechen"]]) }, "Neuer Arbeitsplatz")),
     h("table", { class: "liste" }, zeilenKopf("Name", "Art", "Zuletzt gesehen", ""), h("tbody", {}, l.map((g) => h("tr", { class: g.widerrufen ? "alt" : "" }, h("td", {}, g.name), h("td", {}, g.typ === "ipad" ? "iPad" : "Arbeitsplatz"), h("td", {}, g.zuletzt_gesehen ? new Date(g.zuletzt_gesehen).toLocaleString("de-AT", { dateStyle: "short", timeStyle: "short" }) : "nie"), h("td", { class: "zahl" }, g.widerrufen ? "gesperrt" : g.id === Z.ich.geraet_id ? "dieser Platz" : h("button", { onclick: () => frage("Arbeitsplatz sperren?", `${g.name} kann danach nicht mehr auf den Server zugreifen, bis er neu gekoppelt wird.`, "Sperren", async () => { if (!(await tun(() => api("POST", `/v1/geraete/${g.id}/widerrufen`), "Gesperrt"))) return false; Z.neuZeichnen(); }) }, "Sperren"))))))];
+  }],
+  sms: ["SMS-Erinnerung", async () => {
+    const e = Z.start.einstellungen, s = await api("GET", "/ordi/sms");
+    const setze = async (w, text) => { if (await tun(() => api("PUT", "/ordi/einstellungen", w), text)) nochmal(); };
+    const ergebnis = h("p", { role: "status" });
+    const teste = async (ev) => {
+      ev.preventDefault();
+      const r = await tun(() => api("POST", "/ordi/sms/test", werte(ev.target)));
+      if (!r) return;
+      ergebnis.className = ""; ergebnis.textContent = "Wird gesendet …";
+      for (let i = 0; i < 20 && ergebnis.isConnected; i++) {
+        await new Promise((f) => { setTimeout(f, 1500); });
+        const t = (await tun(() => api("GET", "/ordi/sms")))?.test;
+        if (!t || t.id !== r.id) return;
+        if (["geplant", "sendet"].includes(t.status)) continue;
+        const ok = t.status === "gesendet";
+        ergebnis.className = ok ? "" : "warnzeile";
+        ergebnis.textContent = ok ? (s.simuliert ? "Nachgestellt, es wurde nichts verschickt." : "Vom SMS-Dienst angenommen. Sie sollte gleich ankommen.") : `${t.meldung}${t.dienst_code ? ` (Antwort des Dienstes: ${t.dienst_code})` : ""}`;
+        return;
+      }
+      ergebnis.textContent = "Noch keine Antwort vom SMS-Dienst.";
+    };
+    const f = h("form", { onsubmit: (ev) => { ev.preventDefault(); const w = werte(f); setze({ ...w, sms_stunden: Number(w.sms_stunden) }, "Gespeichert"); } },
+      h("div", { class: "felder" }, feld("Stunden vor dem Termin", "sms_stunden", e.sms_stunden, "number", { min: 12, max: 168, required: true }), feld("Senden ab", "sms_von", e.sms_von, "time", { required: true }), feld("Senden bis", "sms_bis", e.sms_bis, "time", { required: true }), feld("Absender (leer = wie bei websms eingestellt)", "sms_absender", e.sms_absender, "text", { maxlength: 11 }), feld("Text", "sms_text", e.sms_text, "textarea", { breit: true, required: true, maxlength: 400 })),
+      h("p", { class: "klein" }, "{datum}, {uhrzeit}, {ordination} und {telefon} werden ausgefüllt. Bis 160 Zeichen ist es eine SMS, darüber zählt es als zwei. Fällt der Zeitpunkt vor den Beginn der Sendezeit, geht die SMS am Abend davor hinaus."), h("button", { class: "haupt" }, "Speichern"));
+    return [s.simuliert && h("p", { class: "hinweis" }, "Hier wird nichts wirklich verschickt, der Versand ist nachgestellt."),
+      h("p", {}, "Patient:innen bekommen vor dem Termin eine SMS mit Datum und Uhrzeit, ohne Namen und ohne Behandlung. Nur wer in den Stammdaten eine Mobilnummer und eine Einwilligung hat. Verschickt wird über websms, den Nachfolger von sms.at."),
+      h("div", { class: "schalter" }, h("b", { class: e.sms ? "an" : "" }, e.sms ? "Eingeschaltet" : "Ausgeschaltet"), h("button", { class: e.sms ? "" : "haupt", onclick: () => setze({ sms: !e.sms }, e.sms ? "SMS-Erinnerung ist ausgeschaltet" : "SMS-Erinnerung ist eingeschaltet") }, e.sms ? "Ausschalten" : "Einschalten")),
+      h("dl", { class: "daten" }, [["Geplant", s.geplant], ["Gesendet, 30 Tage", s.gesendet], ["Nicht gesendet, 30 Tage", s.nicht_gesendet]].map(([a, b]) => [h("dt", {}, a), h("dd", {}, String(b))])),
+      h("h2", {}, "Zeitpunkt und Text"), f,
+      h("h2", {}, "Zugang zu websms"), h("form", { class: "zeile", onsubmit: async (ev) => { ev.preventDefault(); if (await tun(() => api("PUT", "/ordi/sms/zugang", werte(ev.target)), "Zugang gespeichert")) Z.neuZeichnen(); } }, h("input", { name: "token", type: "password", autocomplete: "off", required: true, minlength: 8, placeholder: s.zugang ? "Neuer API-Token" : "API-Token", "aria-label": "API-Token" }), h("button", {}, s.zugang ? "Ersetzen" : "Speichern")),
+      h("p", { class: "klein" }, s.zugang ? "Ein Token ist gespeichert. Er wird nie angezeigt." : "Den Token legt man im Portal von websms unter „API administration“ an. Er wird verschlüsselt am Server gespeichert."),
+      h("h2", {}, "Test"), h("form", { class: "zeile", onsubmit: teste }, h("input", { name: "nummer", type: "tel", required: true, placeholder: "Eigene Mobilnummer", "aria-label": "Mobilnummer für den Test" }), h("button", {}, "Test-SMS senden")), ergebnis];
   }],
   import: ["Umstieg von Softdent", umstiegAnsicht],
   fehler: ["Fehler", fehlerAnsicht],
@@ -94,7 +128,7 @@ const BEREICHE = {
       h("button", { onclick: async () => { const r = await tun(() => api("GET", "/v1/audit/pruefen")); if (r) melde(r.ok ? "Protokoll ist lückenlos und unverändert" : "Das Protokoll ist beschädigt!", r.ok ? "ok" : "fehler"); } }, "Protokoll prüfen")];
   }],
 };
-const NUR_ADMIN = ["chairside", "personen", "raeume", "plaetze", "import", "fehler", "system"], NUR_ARZT = ["lernen"];
+const NUR_ADMIN = ["chairside", "personen", "raeume", "plaetze", "sms", "import", "fehler", "system"], NUR_ARZT = ["lernen"];
 
 export function verwaltungAnsicht() {
   const sichtbar = Object.entries(BEREICHE).filter(([k]) => (!NUR_ADMIN.includes(k) || hat("admin")) && (!NUR_ARZT.includes(k) || (hat("arzt") && chairsideAn())));

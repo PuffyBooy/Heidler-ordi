@@ -18,7 +18,7 @@ from chairside.config import Einstellungen, lade_einstellungen
 from chairside.db import Transaktion
 from chairside.kern import Kern
 from chairside.server import _hostnamen, _pin, ersteinrichtung, notfall_kopplungscode
-from ordi import __version__, basis, fehler
+from ordi import __version__, basis, fehler, sms
 from ordi.app import BEISPIELE, erzeuge_app
 from ordi.bruecke import Bruecke
 
@@ -45,7 +45,7 @@ def _zertifikat(k: Kern, neu: bool = False) -> Path:
 
 
 def _server(k: Kern, testmodus: bool, nur_lokal: bool) -> Any:
-    """uvicorn mit Chairside-Worker, Spracherkennung und Brücke in die Kartei als Threads."""
+    """uvicorn mit Chairside-Worker, Spracherkennung, Brücke in die Kartei und SMS-Erinnerung als Threads."""
     import uvicorn
 
     from chairside.asr_live import AsrLive
@@ -60,6 +60,7 @@ def _server(k: Kern, testmodus: bool, nur_lokal: bool) -> Any:
     Worker(k.zweitverbindung(), "worker-eingebaut").starte_thread()
     AsrLive(k.zweitverbindung()).starte_thread()
     Bruecke(k.zweitverbindung()).starte_thread()
+    sms.Erinnerungen(k.zweitverbindung(), sms.simuliert if testmodus else sms.websms).starte_thread()
     richte_ein()
     logging.getLogger().addHandler(fehler.Protokollfaenger(app.state.fehler))
     return uvicorn.Server(uvicorn.Config(
@@ -86,7 +87,8 @@ def _testdaten(k: Kern) -> None:
     s = Sitzung("test", arzt, TEST_ARZT[0], ["arzt", "admin"], "test", "mac", None, "pin")
     personen = [
         {"nachname": "Muster", "vorname": "Anna", "geburtsdatum": "1960-10-01", "versicherung": "Platzhalterkasse",
-         "strasse": "Musterweg 1", "plz": "0000", "ort": "Musterort", "allergien": "Platzhalter-Allergie"},
+         "strasse": "Musterweg 1", "plz": "0000", "ort": "Musterort", "allergien": "Platzhalter-Allergie",
+         "erkrankungen": "Platzhalter-Erkrankung", "medikamente": "Platzhalter-Medikament"},
         {"nachname": "Beispiel", "vorname": "Bernd", "geburtsdatum": "1984-03-12", "versicherung": "Privat"},
         {"nachname": "Platzhalter", "vorname": "Clara", "geburtsdatum": "2015-07-30", "versicherung": "Platzhalterkasse"},
     ]  # fmt: skip

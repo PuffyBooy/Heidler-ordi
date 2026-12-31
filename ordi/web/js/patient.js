@@ -16,7 +16,7 @@ export function sucheAnsicht() {
     if (!liste || nr !== laufend) return false;
     anzahl.textContent = liste.length === 200 ? "erste 200 Treffer" : `${liste.length} Treffer`;
     koerper.replaceChildren(...(liste.length ? liste.map((p, i) => h("tr", { class: i === 0 ? "erste" : "", tabindex: 0, onclick: () => oeffne(p.id), onkeydown: (e) => { if (e.key === "Enter") oeffne(p.id); if (e.key === "ArrowDown") { e.preventDefault(); e.target.nextSibling?.focus(); } if (e.key === "ArrowUp") { e.preventDefault(); (e.target.previousSibling ?? feldSuche).focus(); } } },
-      h("td", { class: "zahl" }, p.nr), h("td", {}, h("b", {}, p.nachname), " ", p.vorname, p.warnhinweis && h("span", { class: "marke rot", title: "Warnhinweis oder Allergie" }, "!"), p.archiviert && h("span", { class: "marke" }, "Archiv")), h("td", {}, tag(p.geburtsdatum)), h("td", {}, p.svnr), h("td", {}, p.telefon), h("td", {}, p.ort), h("td", {}, p.versicherung)))
+      h("td", { class: "zahl" }, p.nr), h("td", {}, h("b", {}, p.nachname), " ", p.vorname, p.warnhinweis && h("span", { class: "marke rot", title: "Medizinische Hinweise vorhanden" }, "!"), p.archiviert && h("span", { class: "marke" }, "Archiv")), h("td", {}, tag(p.geburtsdatum)), h("td", {}, p.svnr), h("td", {}, p.telefon), h("td", {}, p.ort), h("td", {}, p.versicherung)))
       : [h("tr", {}, h("td", { colspan: 7, class: "leer" }, suchwort ? "Niemand gefunden. Schreibweise prüfen oder neu anlegen." : "Noch keine Patient:innen angelegt."))]));
     return true;
   };
@@ -33,7 +33,7 @@ export function sucheAnsicht() {
 }
 
 function neuePerson() {
-  fenster("Neue Patient:in", h("div", { class: "felder" }, feld("Nachname", "nachname", "", "text", { required: true, autofocus: true }), feld("Vorname", "vorname"), feld("Geburtsdatum", "geburtsdatum", "", "date", { max: Z.start.heute }), feld("SVNR", "svnr", "", "text", { inputmode: "numeric" }), feld("Mobil", "mobil"), feld("Versicherung", "versicherung")), [["Anlegen", async (d) => {
+  fenster("Neue Patient:in", h("div", { class: "felder" }, feld("Nachname", "nachname", "", "text", { required: true, autofocus: true }), feld("Vorname", "vorname"), feld("Geburtsdatum", "geburtsdatum", "", "date", { max: Z.start.heute }), feld("SVNR", "svnr", "", "text", { inputmode: "numeric" }), feld("Mobil", "mobil"), feld("Versicherung", "versicherung"), feld("SMS-Erinnerung: Einwilligung vom", "sms_einwilligung", "", "date", { max: Z.start.heute })), [["Anlegen", async (d) => {
     const p = await tun(() => api("POST", "/ordi/patienten", werte(d)), "Angelegt");
     if (!p) return false;
     oeffne(p.id, "stammdaten");
@@ -49,10 +49,10 @@ export function stammdatenAnsicht() {
   } },
   h("div", { class: "kopfzeile" }, h("h1", {}, "Stammdaten"), h("button", { class: "haupt" }, "Speichern")),
   h("fieldset", {}, h("legend", {}, "Person"), h("div", { class: "felder" }, feld("Nachname", "nachname", p.nachname, "text", { required: true }), feld("Vorname", "vorname", p.vorname), feld("Titel", "titel", p.titel), feld("Anrede", "anrede", p.anrede, "select", { auswahl: [["", ""], ["Frau", "Frau"], ["Herr", "Herr"], ["Familie", "Familie"]].concat(["", "Frau", "Herr", "Familie"].includes(p.anrede) ? [] : [[p.anrede, p.anrede]]) }), feld("Geburtsdatum", "geburtsdatum", p.geburtsdatum, "date", { max: Z.start.heute }), feld("Beruf", "beruf", p.beruf))),
-  h("fieldset", {}, h("legend", {}, "Adresse und Kontakt"), h("div", { class: "felder" }, feld("Straße", "strasse", p.strasse), feld("PLZ", "plz", p.plz), feld("Ort", "ort", p.ort), feld("Land", "land", p.land), feld("Telefon", "telefon", p.telefon, "tel"), feld("Mobil", "mobil", p.mobil, "tel"), feld("E-Mail", "email", p.email, "email"))),
+  h("fieldset", {}, h("legend", {}, "Adresse und Kontakt"), h("div", { class: "felder" }, feld("Straße", "strasse", p.strasse), feld("PLZ", "plz", p.plz), feld("Ort", "ort", p.ort), feld("Land", "land", p.land), feld("Telefon", "telefon", p.telefon, "tel"), feld("Mobil", "mobil", p.mobil, "tel"), feld("E-Mail", "email", p.email, "email"), feld("SMS-Erinnerung: Einwilligung vom (leer = keine SMS)", "sms_einwilligung", p.sms_einwilligung, "date", { max: Z.start.heute }))),
   h("fieldset", {}, h("legend", {}, "Versicherung"), h("div", { class: "felder" }, feld("SVNR", "svnr", p.svnr), feld("Versicherung", "versicherung", p.versicherung), feld("Mitversichert bei", "versichert_bei", p.versichert_bei), feld("Zusatzversicherung", "zusatzversicherung", p.zusatzversicherung)),
     p.svnr_gueltig === false && h("p", { class: "hinweis" }, "Die Prüfziffer der SVNR stimmt nicht. Bitte mit der e-card vergleichen.")),
-  h("fieldset", { class: "medizin" }, h("legend", {}, "Medizinische Hinweise"), h("div", { class: "felder" }, feld("Warnhinweis (steht immer links oben)", "warnhinweis", p.warnhinweis, "text", { breit: true }), feld("Allergien", "allergien", p.allergien, "textarea"), feld("Medikamente", "medikamente", p.medikamente, "textarea"), feld("Erkrankungen", "erkrankungen", p.erkrankungen, "textarea"))),
+  h("fieldset", { class: "medizin" }, h("legend", {}, "Medizinische Hinweise (stehen immer links oben)"), h("div", { class: "felder" }, feld("Warnhinweis", "warnhinweis", p.warnhinweis, "text", { breit: true }), feld("Allergien", "allergien", p.allergien, "textarea"), feld("Medikamente", "medikamente", p.medikamente, "textarea"), feld("Erkrankungen", "erkrankungen", p.erkrankungen, "textarea"))),
   h("fieldset", {}, h("legend", {}, "Ordination"), h("div", { class: "felder" }, feld("Recall ab", "recall_am", p.recall_am, "date"), feld("Zuweiser", "zuweiser", p.zuweiser), feld("Hausarzt", "hausarzt", p.hausarzt), feld("Aufmerksam geworden durch", "herkunft", p.herkunft), feld("Rechnung an (falls abweichend, volle Adresse)", "rechnung_an", p.rechnung_an, "textarea"), feld("Notiz", "notiz", p.notiz, "textarea"), feld("Archiviert (in der Suche ausgeblendet)", "archiviert", p.archiviert, "checkbox"))));
   return f;
 }

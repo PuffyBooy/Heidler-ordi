@@ -12,8 +12,9 @@ from chairside.db import Transaktion
 from chairside.fehler import Problem, nicht_gefunden
 from chairside.kern import Kern
 from chairside.zeit import aus_iso, iso, ulid
+from ordi import sms
 from ordi.basis import einstellungen, heute, kuerzel, team
-from ordi.patienten import Verzeichnis
+from ordi.patienten import Verzeichnis, hat_hinweis
 
 STAENDE = ("geplant", "wartet", "behandlung", "fertig", "nicht_erschienen")
 
@@ -26,7 +27,8 @@ def _lokal(tag: date, t: time) -> datetime:
     return datetime.combine(tag, t, tzinfo=WIEN)
 
 
-def _dict(k: Kern, t: Any, namen: dict[str, str], personen: dict[str, Any]) -> dict[str, Any]:
+def _dict(k: Kern, t: Any, namen: dict[str, str], personen: dict[str, Any],
+          lagen: dict[str, Any]) -> dict[str, Any]:  # fmt: skip
     p = personen.get(t["patient_id"] or "")
     b = k.conn.execute(
         "SELECT id, status FROM behandlung WHERE termin_id = ? ORDER BY erstellt_am DESC LIMIT 1", (t["id"],)
@@ -40,6 +42,7 @@ def _dict(k: Kern, t: Any, namen: dict[str, str], personen: dict[str, Any]) -> d
         "notiz": k.ent_stamm("ordi_termin", "notiz_enc", t["id"], t["notiz_enc"]) or "",
         "stand": t["stand"] or "geplant", "angekommen_am": t["angekommen_am"],
         "behandlung": {"id": b["id"], "status": b["status"]} if b else None,
+        "sms": lagen.get(t["id"]),
     }  # fmt: skip
 
 
@@ -53,7 +56,7 @@ def _personen(k: Kern, v: Verzeichnis) -> dict[str, Any]:
     return {
         r["patient_id"]: {"id": r["patient_id"], "nr": r["nr"], "name": f"{d['nachname']} {d['vorname']}".strip(),
                           "telefon": d["mobil"] or d["telefon"], "geburtsdatum": d["geburtsdatum"],
-                          "warnhinweis": bool(d["warnhinweis"] or d["allergien"])}
+                          "warnhinweis": hat_hinweis(d)}
         for r, d in v.alle(k)
     }  # fmt: skip
 
@@ -63,16 +66,20 @@ def zeitraum(k: Kern, s: Sitzung, v: Verzeichnis, von: date, bis: date) -> list[
     if not von <= bis <= von + timedelta(days=62):
         raise Problem(422, "zeitraum_ungueltig", "Der Zeitraum ist ungültig oder zu lang")
     namen, personen = kuerzel(k), _personen(k, v)
-    return [_dict(k, t, namen, personen) for t in k.conn.execute(
-        _SQL + " AND t.beginn >= ? AND t.beginn < ? ORDER BY t.beginn",
-        (iso(_lokal(von, time())), iso(_lokal(bis + timedelta(days=1), time())))).fetchall()]  # fmt: skip
+    ab, ende = _lokal(von, time()), _lokal(bis + timedelta(days=1), time())
+    lagen = sms.lagen(k, v, ab, ende)
+    return [_dict(k, t, namen, personen, lagen) for t in k.conn.execute(
+        _SQL + " AND t.beginn >= ? AND t.beginn < ? ORDER BY t.beginn", (iso(ab), iso(ende))).fetchall()]  # fmt: skip
 
 
 def von_patient(k: Kern, s: Sitzung, v: Verzeichnis, pid: str) -> list[dict[str, Any]]:
     team(s)
     namen, personen = kuerzel(k), _personen(k, v)
-    return [_dict(k, t, namen, personen) for t in k.conn.execute(
-        _SQL + " AND t.patient_id = ? ORDER BY t.beginn DESC LIMIT 200", (pid,)).fetchall()]  # fmt: skip
+    zeilen = k.conn.execute(
+        _SQL + " AND t.patient_id = ? ORDER BY t.beginn DESC LIMIT 200", (pid,)
+    ).fetchall()
+    lagen = sms.lagen(k, v, k.uhr.jetzt(), aus_iso(zeilen[0]["beginn"])) if zeilen else {}
+    return [_dict(k, t, namen, personen, lagen) for t in zeilen]  # fmt: skip
 
 
 def _zeiten(w: dict[str, Any]) -> tuple[datetime, datetime]:

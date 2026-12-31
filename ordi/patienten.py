@@ -20,7 +20,7 @@ FELDER = (
     "nachname", "vorname", "titel", "anrede", "geburtsdatum", "svnr", "strasse", "plz", "ort", "land",
     "telefon", "mobil", "email", "versicherung", "versichert_bei", "zusatzversicherung", "beruf", "hausarzt",
     "zuweiser", "herkunft", "warnhinweis", "allergien", "medikamente", "erkrankungen", "notiz", "recall_am",
-    "rechnung_an",
+    "rechnung_an", "sms_einwilligung",
 )  # fmt: skip
 _GEWICHTE = (3, 7, 9, 0, 5, 8, 4, 2, 1, 6)
 
@@ -37,7 +37,8 @@ def _saeubern(daten: dict[str, Any]) -> dict[str, str]:
     d = {f: str(daten.get(f) or "").strip()[:2000] for f in FELDER}
     if not d["nachname"]:
         raise Problem(422, "name_fehlt", "Der Nachname fehlt")
-    for f, was in (("geburtsdatum", "Geburtsdatum"), ("recall_am", "Recall-Datum")):
+    for f, was in (("geburtsdatum", "Geburtsdatum"), ("recall_am", "Recall-Datum"),
+                   ("sms_einwilligung", "Einwilligung zur SMS")):  # fmt: skip
         if d[f]:
             try:
                 d[f] = date.fromisoformat(d[f]).isoformat()
@@ -142,12 +143,17 @@ def _norm(s: str) -> str:
     return s
 
 
+def hat_hinweis(d: dict[str, str]) -> bool:
+    """Rotes „!“ in Suche und Kalender. Was es ist, steht in der Akte links oben."""
+    return any(d[f] for f in ("warnhinweis", "allergien", "erkrankungen", "medikamente"))
+
+
 def kurz(r: Any, d: dict[str, str]) -> dict[str, Any]:
     return {
         "id": r["patient_id"], "nr": r["nr"], "nachname": d["nachname"], "vorname": d["vorname"],
         "titel": d["titel"], "geburtsdatum": d["geburtsdatum"], "svnr": d["svnr"], "ort": d["ort"],
         "telefon": d["mobil"] or d["telefon"], "versicherung": d["versicherung"],
-        "warnhinweis": bool(d["warnhinweis"] or d["allergien"]), "recall_am": d["recall_am"],
+        "warnhinweis": hat_hinweis(d), "recall_am": d["recall_am"],
         "archiviert": bool(r["archiviert"]),
     }  # fmt: skip
 

@@ -18,6 +18,10 @@ Diese Teile laufen bis dahin weiter über Softdent.
 - Vorschläge kommen aus festen Wortregeln. Sie erkennen gängige Formulierungen, nicht jede. Was nicht eindeutig ist, bleibt leer.
 - Die iPad-App liegt weiter im Repo Chairside. Sie spricht dieselbe Schnittstelle (`schemas/openapi.json`).
 
+## SMS-Erinnerung
+
+- Noch nicht mit einem echten websms-Konto getestet. Ob eine SMS am Handy angekommen ist, meldet das Programm nicht, nur ob der Dienst sie angenommen hat.
+
 ## Vor echten Patientendaten
 
 - Datenschutz: Folgenabschätzung, Verarbeitungsverzeichnis, Einwilligung für Tonaufnahmen.

@@ -36,6 +36,7 @@ from ordi import (
     kartei,
     patienten,
     plaene,
+    sms,
     termine,
     umstieg,
     vorschlaege,
@@ -137,6 +138,14 @@ class DokumentPfade(BaseModel):
 
 class BeispielAnfrage(BaseModel):
     termin_id: str
+
+
+class SmsZugang(BaseModel):
+    token: str = Field(max_length=300)
+
+
+class SmsTest(BaseModel):
+    nummer: str = Field(max_length=40)
 
 
 class ErledigtAnfrage(BaseModel):
@@ -278,6 +287,7 @@ def erzeuge_app(
             raise Problem(
                 422, "einstellung_ungueltig", "Zahlungsziel, Raster oder Kalenderzeiten sind ungültig"
             )
+        sms.pruefe_einstellungen(kk, neu, testmodus)
         if not neu["chairside"] and basis.chairside_an(kk) and (
             kk.conn.execute("SELECT 1 FROM behandlung WHERE status = 'aufnahme'").fetchone()
         ):  # fmt: skip
@@ -546,6 +556,22 @@ def erzeuge_app(
     @app.get(P + "/server", tags=["Ordination"])
     def server_zustand(kk: K, s: S) -> dict[str, Any]:
         return betrieb.zustand(kk, s, gestartet)
+
+    # ── Terminerinnerung per SMS ─────────────────────────────────────────
+    @app.get(P + "/sms", tags=["SMS"])
+    def sms_uebersicht(kk: K, s: S) -> dict[str, Any]:
+        return sms.uebersicht(kk, s, testmodus)
+
+    @app.put(P + "/sms/zugang", tags=["SMS"])
+    def sms_zugang(a: SmsZugang, kk: K, s: S) -> dict[str, Any]:
+        """Der Token kommt nur herein, nie wieder heraus."""
+        sms.zugang_setzen(kk, s, a.token)
+        return sms.uebersicht(kk, s, testmodus)
+
+    @app.post(P + "/sms/test", tags=["SMS"])
+    def sms_test(a: SmsTest, kk: K, s: S) -> dict[str, Any]:
+        """Legt die Test-SMS nur an, verschickt wird sie vom Dienst im Hintergrund."""
+        return {"id": sms.test_anlegen(kk, s, a.nummer, testmodus)}
 
     # ── Fehler-Tracking ──────────────────────────────────────────────────
     @app.get(P + "/fehlercodes", tags=["Fehler"])

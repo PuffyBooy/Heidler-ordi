@@ -50,6 +50,7 @@ await schritt("suchen und öffnen", async () => {
   await s.locator("tbody tr", { hasText: "Beispiel Bernd" }).waitFor(); await bild("suche"); await s.route("**/api/ordi/patienten?*", langsam);
   await s.getByLabel("Patient:innen suchen").fill("must an"); await s.keyboard.press("Enter"); await s.locator("#eingabe").waitFor(); await s.unroute("**/api/ordi/patienten?*", langsam);
   assert.match(await s.title(), /^Muster Anna/);
+  for (const t of ["Allergien", "Erkrankungen", "Medikamente"]) await s.locator(".warnung span", { hasText: t }).waitFor();
 });
 await schritt("Eingabezeile", async () => {
   const vorher = await zeile("Kompositfüllung zweiflächig").count();
@@ -150,6 +151,7 @@ await schritt("Listen", async () => {
   await knopf("Finanzverwaltung").click(); await s.getByRole("heading", { name: "Offene Posten" }).waitFor();
   for (const t of ["Freigaben", "Aufgaben", "Recall-Liste", "Kurzhilfe"]) { await knopf(t).click(); await fenster().waitFor(); await s.keyboard.press("Escape"); }
   await knopf("Verwaltung").click(); await knopf("Leistungen und Preise").click(); await s.locator("tr", { hasText: "Vollkeramikkrone" }).waitFor(); await bild("leistungen");
+  if (demo) { await s.getByRole("link", { name: "Honorar-Richtlinien 2027" }).waitFor(); await s.locator("tr", { hasText: "Vollkeramikkrone" }).getByText(/^1.376,00$/).waitFor(); }
 });
 const als = async (wer, pin) => { await s.keyboard.press("F3"); await knopf("Abmelden").click(); await s.getByText(wer, { exact: true }).click(); await s.getByLabel("PIN").fill(pin); await s.keyboard.press("Enter"); };
 await schritt("Chairside aus und wieder ein", async () => {
@@ -160,6 +162,23 @@ await schritt("Chairside aus und wieder ein", async () => {
   await als("DR-A", "482916"); await s.locator(".reiter").waitFor(); assert.equal(await s.locator('[data-reiter="chairside"]').count(), 0);
   await s.keyboard.press("F9"); await s.locator(".spalte.heute .termin", { hasText: "Beispiel Bernd" }).first().click(); await knopf("Akte öffnen", fenster()).waitFor(); assert.equal(await knopf("Aufnahme starten", fenster()).count(), 0); await s.keyboard.press("Escape");
   await s.keyboard.press("F3"); assert.equal(await knopf("Freigaben").count(), 0); await als("ADMIN", "907153"); await knopf("Verwaltung").click(); await bereich.click(); await knopf("Einschalten").click(); await meldung("Chairside ist eingeschaltet"); await s.locator('[data-reiter="chairside"]').waitFor();
+});
+await schritt("SMS-Erinnerung", async () => {
+  await knopf("SMS-Erinnerung").click(); await s.getByRole("heading", { name: "Zugang zu websms" }).waitFor();
+  if (!demo) {
+    await knopf("Einschalten").click(); await meldung("fehlt die Telefonnummer der Ordination");
+    await knopf("Ordination").click(); await s.getByLabel("Telefon").fill("01 000 00 00"); await knopf("Speichern").click(); await meldung("Gespeichert");
+    await knopf("SMS-Erinnerung").click(); await knopf("Einschalten").click(); await meldung("SMS-Erinnerung ist eingeschaltet");
+  }
+  await knopf("Ausschalten").waitFor(); await s.getByLabel("Mobilnummer für den Test").fill("0664 000 00 01"); await knopf("Test-SMS senden").click();
+  await s.getByText("Nachgestellt, es wurde nichts verschickt.").waitFor({ timeout: 15000 }); await bild("sms");
+  // Mittwoch nächster Woche: nie zu kurzfristig
+  await als("DR-A", "482916"); await s.locator(".reiter").waitFor(); await s.keyboard.press("F9"); await knopf("Neuer Termin").click();
+  const m = new Date(); m.setDate(m.getDate() - ((m.getDay() + 6) % 7) + 9);
+  await fenster().getByLabel("Datum").fill(m.toLocaleDateString("sv-SE")); await fenster().getByLabel("Von").fill("14:00"); await fenster().getByLabel("Bis").fill("14:45"); await fenster().getByLabel("Patient:in").fill("beisp"); await fenster().locator(".treffer button").first().click();
+  await knopf("Speichern", fenster()).click(); await meldung("Termin gespeichert"); await knopf("Weiter blättern").click(); await s.locator(".termin", { hasText: "Beispiel" }).first().click();
+  await fenster().getByText(demo ? "SMS-Erinnerung: geplant für Di" : "fehlt die Einwilligung").waitFor(); await bild("sms-termin"); await knopf("Abbrechen", fenster()).click();
+  await als("ADMIN", "907153"); await knopf("Verwaltung").click();
 });
 if (demo) await schritt("Umstieg von Softdent", async () => {
   await knopf("Umstieg von Softdent").click(); await knopf("Beispiellisten verwenden").click(); await s.getByText("Nicht übernommene Zeilen").waitFor(); await bild("umstieg-probe");
