@@ -146,6 +146,7 @@ await schritt("Listen", async () => {
   await knopf("Finanzverwaltung").click(); await s.getByRole("heading", { name: "Offene Posten" }).waitFor();
   for (const t of ["Freigaben", "Aufgaben", "Recall-Liste", "Kurzhilfe"]) { await knopf(t).click(); await fenster().waitFor(); await s.keyboard.press("Escape"); }
   await knopf("Verwaltung").click(); await knopf("Leistungen und Preise").click(); await s.locator("tr", { hasText: "Vollkeramikkrone" }).waitFor(); await bild("leistungen");
+  if (demo) { await s.getByRole("link", { name: "Honorar-Richtlinien 2027" }).waitFor(); await s.locator("tr", { hasText: "Vollkeramikkrone" }).getByText(/^1.376,00$/).waitFor(); }
 });
 const als = async (wer, pin) => { await s.keyboard.press("F3"); await knopf("Abmelden").click(); await s.getByText(wer, { exact: true }).click(); await s.getByLabel("PIN").fill(pin); await s.keyboard.press("Enter"); };
 await schritt("Chairside aus und wieder ein", async () => {

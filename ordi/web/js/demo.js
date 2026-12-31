@@ -196,7 +196,7 @@ const R = [
   ["GET", "/v1/ich", () => ichBin(wer())],
   ["GET", "/ordi/start", () => ({ ...D.start, offene_fehler: hat("admin") ? D.fehler.filter((f) => f.status === "offen").length : 0 })],
   ["PUT", "/ordi/einstellungen", (_, w) => Object.assign(D.start.einstellungen, w)],
-  ["PUT", "/ordi/katalog/:c", ([c], w) => { const l = leistung(c); if (l) Object.assign(l, w); else D.start.katalog.push({ code: c, sort: 999, ...w }); return D.start.katalog; }],
+  ["PUT", "/ordi/katalog/:c", ([c], w) => { const l = leistung(c); if (l) Object.assign(l, w, w.preis_cent !== l.preis_cent && { preis_grundlage: "" }); else D.start.katalog.push({ code: c, sort: 999, ...w }); return D.start.katalog; }],
   ["GET", "/ordi/patienten", (_, __, q) => {
     const norm = (s) => s.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss"), worte = norm(q.get("suche") ?? "").split(/\s+/).filter(Boolean);
     return D.patienten.filter((p) => (q.get("archiv") === "true" || !p.archiviert) && worte.every((w) => norm(`${p.nachname} ${p.vorname} ${p.ort}`).split(" ").some((n) => n.startsWith(w)) || w === String(p.nr) || (/\d/.test(w) && (tag(p.geburtsdatum).startsWith(w) || p.svnr.startsWith(w))))).map(kurz).sort((a, b) => (String(b.nr) === q.get("suche")) - (String(a.nr) === q.get("suche")) || a.nachname.localeCompare(b.nachname, "de"));
