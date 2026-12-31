@@ -31,7 +31,7 @@ export function sucheAnsicht() {
 }
 
 function neuePerson() {
-  fenster("Neue Patient:in", h("div", { class: "felder" }, feld("Nachname", "nachname", "", "text", { required: true, autofocus: true }), feld("Vorname", "vorname"), feld("Geburtsdatum", "geburtsdatum", "", "date", { max: Z.start.heute }), feld("SVNR", "svnr", "", "text", { inputmode: "numeric" }), feld("Mobil", "mobil"), feld("Versicherung", "versicherung")), [["Anlegen", async (d) => {
+  fenster("Neue Patient:in", h("div", { class: "felder" }, feld("Nachname", "nachname", "", "text", { required: true, autofocus: true }), feld("Vorname", "vorname"), feld("Geburtsdatum", "geburtsdatum", "", "date", { max: Z.start.heute }), feld("SVNR", "svnr", "", "text", { inputmode: "numeric" }), feld("Mobil", "mobil"), feld("Versicherung", "versicherung"), feld("SMS-Erinnerung: Einwilligung vom", "sms_einwilligung", "", "date", { max: Z.start.heute })), [["Anlegen", async (d) => {
     const p = await tun(() => api("POST", "/ordi/patienten", werte(d)), "Angelegt");
     if (!p) return false;
     oeffne(p.id, "stammdaten");
@@ -47,7 +47,7 @@ export function stammdatenAnsicht() {
   } },
   h("div", { class: "kopfzeile" }, h("h1", {}, "Stammdaten"), h("button", { class: "haupt" }, "Speichern")),
   h("fieldset", {}, h("legend", {}, "Person"), h("div", { class: "felder" }, feld("Nachname", "nachname", p.nachname, "text", { required: true }), feld("Vorname", "vorname", p.vorname), feld("Titel", "titel", p.titel), feld("Anrede", "anrede", p.anrede, "select", { auswahl: [["", ""], ["Frau", "Frau"], ["Herr", "Herr"], ["Familie", "Familie"]].concat(["", "Frau", "Herr", "Familie"].includes(p.anrede) ? [] : [[p.anrede, p.anrede]]) }), feld("Geburtsdatum", "geburtsdatum", p.geburtsdatum, "date", { max: Z.start.heute }), feld("Beruf", "beruf", p.beruf))),
-  h("fieldset", {}, h("legend", {}, "Adresse und Kontakt"), h("div", { class: "felder" }, feld("Straße", "strasse", p.strasse), feld("PLZ", "plz", p.plz), feld("Ort", "ort", p.ort), feld("Land", "land", p.land), feld("Telefon", "telefon", p.telefon, "tel"), feld("Mobil", "mobil", p.mobil, "tel"), feld("E-Mail", "email", p.email, "email"))),
+  h("fieldset", {}, h("legend", {}, "Adresse und Kontakt"), h("div", { class: "felder" }, feld("Straße", "strasse", p.strasse), feld("PLZ", "plz", p.plz), feld("Ort", "ort", p.ort), feld("Land", "land", p.land), feld("Telefon", "telefon", p.telefon, "tel"), feld("Mobil", "mobil", p.mobil, "tel"), feld("E-Mail", "email", p.email, "email"), feld("SMS-Erinnerung: Einwilligung vom (leer = keine SMS)", "sms_einwilligung", p.sms_einwilligung, "date", { max: Z.start.heute }))),
   h("fieldset", {}, h("legend", {}, "Versicherung"), h("div", { class: "felder" }, feld("SVNR", "svnr", p.svnr), feld("Versicherung", "versicherung", p.versicherung), feld("Mitversichert bei", "versichert_bei", p.versichert_bei), feld("Zusatzversicherung", "zusatzversicherung", p.zusatzversicherung)),
     p.svnr_gueltig === false && h("p", { class: "hinweis" }, "Die Prüfziffer der SVNR stimmt nicht. Bitte mit der e-card vergleichen.")),
   h("fieldset", { class: "medizin" }, h("legend", {}, "Medizinische Hinweise"), h("div", { class: "felder" }, feld("Warnhinweis (steht immer links oben)", "warnhinweis", p.warnhinweis, "text", { breit: true }), feld("Allergien", "allergien", p.allergien, "textarea"), feld("Medikamente", "medikamente", p.medikamente, "textarea"), feld("Erkrankungen", "erkrankungen", p.erkrankungen, "textarea"))),
