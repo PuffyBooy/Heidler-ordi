@@ -1,5 +1,5 @@
 // Rahmen: Reiter, F-Tasten, linke Spalte, Statuszeile.
-import { DEMO, Z, akteLaden, api, fenster, frage, h, hat, tag, tun, wochentag } from "./kern.js";
+import { DEMO, Z, akteLaden, api, chairsideAn, fenster, frage, h, hat, tag, tun, wochentag } from "./kern.js";
 import { anmeldung } from "./anmeldung.js";
 import { linkeSpalte, patientenkasten, planungAnsicht, zahnschemaAnsicht } from "./kartei.js";
 import { dokumenteAnsicht, finanzAnsicht, kfoAnsicht, paroAnsicht, patTermineAnsicht, stammdatenAnsicht, sucheAnsicht } from "./patient.js";
@@ -17,6 +17,7 @@ const REITER = [
   ["dokumente", "Dokumente", null, true, dokumenteAnsicht], ["pattermine", "Pat.Termine", null, true, patTermineAnsicht], ["chairside", "Chairside", null, true, chairsideAnsicht],
 ];
 const WEITERE = { verwaltung: verwaltungAnsicht, finanzverwaltung: finanzverwaltungAnsicht, tagesliste: tageslisteAnsicht };
+const reiter = () => REITER.filter(([k]) => k !== "chairside" || chairsideAn());
 let schmutzig = false;
 
 async function wechsle(ziel) {
@@ -37,7 +38,7 @@ function linksAllgemein() {
   const k = (t, fn, klasse = "") => h("button", { class: `breit dunkel ${klasse}`, onclick: fn }, t);
   return [Z.akte && patientenkasten(),
     k("Verwaltung", () => wechsle("verwaltung")), k("Finanzverwaltung", () => wechsle("finanzverwaltung")), k("Tagesliste", () => wechsle("tagesliste")), k("Recall-Liste", recallFenster),
-    k("Freigaben", freigabenFenster, "gruen"), hat("arzt", "assistenz", "verwaltung") && k("Aufgaben", aufgabenFenster, "gruen"), k("Kurzhilfe", hilfe),
+    chairsideAn() && k("Freigaben", freigabenFenster, "gruen"), chairsideAn() && hat("arzt", "assistenz", "verwaltung") && k("Aufgaben", aufgabenFenster, "gruen"), k("Kurzhilfe", hilfe),
     h("span", { class: "fueller" }), !DEMO && k("Abmelden", abmelden, "rot")];
 }
 
@@ -53,6 +54,7 @@ async function abmelden() {
 
 function zeichne() {
   if (!Z.token) return;
+  if (Z.reiter === "chairside" && !chairsideAn()) Z.reiter = "zahnschema";
   // Rollposition der aktuellen Ansicht behalten
   const alt = wurzel.querySelector(".ansicht, .kal-rahmen"), oben = alt?.dataset.reiter === Z.reiter ? [wurzel.querySelector(".kal-rahmen")?.scrollTop, alt.scrollTop] : null;
   const p = Z.akte?.patient;
@@ -63,7 +65,7 @@ function zeichne() {
   const links = ["zahnschema", "planung"].includes(Z.reiter) ? linkeSpalte() : Z.reiter === "termine" ? kalenderLinks() : Z.akte && REITER.find(([k]) => k === Z.reiter)?.[3] ? linkeSpalte() : linksAllgemein();
   wurzel.replaceChildren(...[
     DEMO && h("div", { class: "demo-band" }, "Demo mit erfundenen Daten. Alles bleibt in diesem Browser, Neuladen setzt zurück."),
-    h("nav", { class: "reiter", "aria-label": "Hauptbereiche" }, REITER.map(([k, t, taste, person]) => h("button", { class: k === aktiv ? "an" : "", "aria-current": k === aktiv ? "page" : null, "data-reiter": k, disabled: person && !Z.pid, onclick: () => wechsle(k) }, t, taste && h("small", {}, taste))), aufnahmeLeiste()),
+    h("nav", { class: "reiter", "aria-label": "Hauptbereiche" }, reiter().map(([k, t, taste, person]) => h("button", { class: k === aktiv ? "an" : "", "aria-current": k === aktiv ? "page" : null, "data-reiter": k, disabled: person && !Z.pid, onclick: () => wechsle(k) }, t, taste && h("small", {}, taste), k === "chairside" && Z.akte?.vorschlaege.length > 0 && h("small", { class: "zaehler", title: "Offene Vorschläge aus dem Gespräch" }, Z.akte.vorschlaege.length))), aufnahmeLeiste()),
     h("div", { class: "haupt" }, h("aside", { class: "links", "aria-label": "Werkzeuge" }, links), ansicht),
     h("footer", { class: "statuszeile" }, h("span", {}, Z.start.einstellungen.praxis_name), h("span", {}, `${wochentag(Z.start.heute)} ${tag(Z.start.heute)}`), h("span", {}, `Benutzer: ${Z.ich.kuerzel}`), Z.start.testmodus && !DEMO && h("span", { class: "marke rot" }, "Testmodus"), h("span", { class: "fueller" }), h("span", {}, `Version ${Z.start.version}`)),
   ].filter(Boolean));

@@ -8,9 +8,9 @@ from datetime import datetime
 from typing import Any
 
 import pytest
-from chairside import audit
 from openpyxl import Workbook
 
+from chairside import audit
 from ordi import umstieg
 from tests.conftest import Ordi
 

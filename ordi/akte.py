@@ -14,7 +14,6 @@ from chairside.fehler import Problem, nicht_gefunden
 from chairside.kern import Kern
 from chairside.krypto import STAMMDATEN
 from chairside.zeit import ulid
-
 from ordi.basis import datum, kuerzel, rolle, team
 from ordi.kartei import FDI
 

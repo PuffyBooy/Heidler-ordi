@@ -28,6 +28,7 @@ STANDARD: dict[str, Any] = {
     "kalender_von": "07:00",
     "kalender_bis": "19:00",
     "kalender_raster_min": 15,
+    "chairside": True,
 }
 
 
@@ -73,6 +74,10 @@ def einstellungen(k: Kern) -> dict[str, Any]:
     for r in k.conn.execute("SELECT * FROM ordi_einstellung"):
         werte[r["schluessel"]] = json.loads(r["wert"])
     return werte
+
+
+def chairside_an(k: Kern) -> bool:
+    return bool(einstellungen(k)["chairside"])
 
 
 def heute(k: Kern) -> date:

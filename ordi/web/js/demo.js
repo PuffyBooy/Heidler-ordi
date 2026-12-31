@@ -14,7 +14,7 @@ const leistung = (code) => D.start.katalog.find((l) => l.code === code);
 async function starte() {
   const g = await (await fetch("demo-daten.json")).json();
   const heute = isoTag(new Date());
-  D = { ...g, heute, patienten: [], kartei: [], plaene: [], rechnungen: [], zahlungen: [], termine: [], paro: [], dokumente: [], behandlungen: [], aufgaben: [], woerter: [], einwilligungen: {} };
+  D = { ...g, heute, patienten: [], kartei: [], plaene: [], rechnungen: [], zahlungen: [], termine: [], paro: [], dokumente: [], behandlungen: [], aufgaben: [], vorschlaege: [], woerter: [], einwilligungen: {} };
   Object.assign(D.start, { version: "Demo", testmodus: true, heute, raeume: [{ id: "R1", name: "O1" }, { id: "R2", name: "O2" }, { id: "R3", name: "O3" }], personen: [arzt, { id: "U2", kuerzel: "AS-B", name: "Assistenz Platzhalter B", arzt: false }] });
   D.start.einstellungen.adresse = "Musterstraße 1\n0000 Musterort";
   D.start.einstellungen.iban = "AT00 0000 0000 0000 0000";
@@ -125,7 +125,7 @@ const R = [
   ["PUT", "/ordi/patienten/:p", ([p], w) => { const x = person(p); Object.assign(x, w.daten); x.stand++; return x; }],
   ["GET", "/ordi/patienten/:p/akte", ([p]) => {
     const r = D.rechnungen.filter((x) => x.patient_id === p).map(alsRechnung).reverse();
-    return { patient: person(p), kartei: sortiert(p).filter((k) => !k.storniert && !k.ersetzt), plaene: D.plaene.filter((x) => x.patient_id === p).map((x) => ({ ...x, summe_cent: x.positionen.reduce((s, y) => s + y.betrag_cent, 0) })), konto: { rechnungen: r, zahlungen: D.zahlungen.filter((z) => z.patient_id === p).toReversed(), saldo_cent: -r.reduce((s, x) => s + x.offen_cent, 0) }, termine: D.termine.filter((t) => t.patient_id === p).map(alsTermin).sort((a, b) => (b.datum + b.von).localeCompare(a.datum + a.von)), paro: D.paro.filter((x) => x.patient_id === p).sort((a, b) => b.datum.localeCompare(a.datum)), dokumente: D.dokumente.filter((d) => d.patient_id === p), einwilligung: D.einwilligungen[p] ?? null, behandlungen: D.behandlungen.filter((b) => b.patient_id === p).map((b) => status(behandlung(b.id))).reverse() };
+    return { patient: person(p), kartei: sortiert(p).filter((k) => !k.storniert && !k.ersetzt), plaene: D.plaene.filter((x) => x.patient_id === p).map((x) => ({ ...x, summe_cent: x.positionen.reduce((s, y) => s + y.betrag_cent, 0) })), konto: { rechnungen: r, zahlungen: D.zahlungen.filter((z) => z.patient_id === p).toReversed(), saldo_cent: -r.reduce((s, x) => s + x.offen_cent, 0) }, termine: D.termine.filter((t) => t.patient_id === p).map(alsTermin).sort((a, b) => (b.datum + b.von).localeCompare(a.datum + a.von)), paro: D.paro.filter((x) => x.patient_id === p).sort((a, b) => b.datum.localeCompare(a.datum)), dokumente: D.dokumente.filter((d) => d.patient_id === p), einwilligung: D.einwilligungen[p] ?? null, behandlungen: D.behandlungen.filter((b) => b.patient_id === p).map((b) => status(behandlung(b.id))).reverse(), chairside: D.start.einstellungen.chairside, vorschlaege: D.start.einstellungen.chairside ? D.vorschlaege.filter((v) => v.patient_id === p) : [] };
   }],
   ["GET", "/ordi/patienten/:p/kartei", ([p]) => sortiert(p)],
   ["POST", "/ordi/patienten/:p/kartei", ([p], w) => { w.zeilen.forEach((z) => pruefe(z, z.art ?? "leistung")); return { ids: w.zeilen.map((z) => zeile(p, z)) }; }],
@@ -170,7 +170,7 @@ const R = [
   // Chairside
   ["POST", "/v1/patienten/:p/einwilligungen", ([p]) => (D.einwilligungen[p] = { id: id(), umfang: { aufnahme: true } })],
   ["POST", "/v1/einwilligungen/:e/widerruf", ([e]) => { for (const [p, x] of Object.entries(D.einwilligungen)) if (x.id === e) { delete D.einwilligungen[p]; D.behandlungen.forEach((b) => { if (b.patient_id === p && b.status !== "abgeschlossen") b.status = "abgebrochen"; }); } return {}; }],
-  ["POST", "/ordi/test/beispiel", (_, w) => { const t = D.termine.find((x) => x.id === w.termin_id); if (!D.einwilligungen[t.patient_id]) nein(409, "einwilligung_fehlt", "Keine gültige Einwilligung zur Aufnahme"); const b = { id: id(), patient_id: t.patient_id, status: "nachlauf", seit: Date.now(), erstellt_am: jetzt(), version: 1, inhalt: klon(D.entwurf.inhalt), leistungen: klon(D.entwurf.leistungen), fragen: klon(D.fragen) }; D.behandlungen.push(b); return status(b); }],
+  ["POST", "/ordi/test/beispiel", (_, w) => { if (!D.start.einstellungen.chairside) nein(409, "chairside_aus", "Chairside ist in der Verwaltung ausgeschaltet"); const t = D.termine.find((x) => x.id === w.termin_id); if (!D.einwilligungen[t.patient_id]) nein(409, "einwilligung_fehlt", "Keine gültige Einwilligung zur Aufnahme"); const b = { id: id(), patient_id: t.patient_id, status: "nachlauf", seit: Date.now(), erstellt_am: jetzt(), version: 1, inhalt: klon(D.entwurf.inhalt), leistungen: klon(D.entwurf.leistungen), fragen: klon(D.fragen) }; D.behandlungen.push(b); return status(b); }],
   ["GET", "/v1/behandlungen/:b", ([b]) => status(behandlung(b))],
   ["POST", "/v1/behandlungen/:b/abbrechen", ([b]) => { behandlung(b).status = "abgebrochen"; return {}; }],
   ["GET", "/v1/behandlungen/:b/entwurf", ([b]) => entwurf(behandlung(b))],
@@ -196,10 +196,22 @@ const R = [
       if (k) zeile(x.patient_id, { code: k.code, zahn: l.zahn_fdi, flaechen: k.flaechen ? x.inhalt.therapie[n].flaechen.join("") : "", quelle: "chairside", behandlung_id: x.id });
     }
     for (const a of x.inhalt.aufgaben) D.aufgaben.push({ id: id(), art: a.art, text: a.text, frist: a.frist, status: "offen", patient: { id: x.patient_id, anzeigename: `${person(x.patient_id).nachname} ${person(x.patient_id).vorname}` } });
+    // Regeln laufen nur am Server; hier dieselben Vorschläge, einmal beim Bauen der Demo abgeleitet
+    D.vorschlaege.push(...D.vorlage.map(({ tage, ...v }) => ({ ...klon(v), id: id(), patient_id: x.patient_id, datum: D.heute, darf: true, ...(v.art === "termin" ? { behandler_id: "U1", von: plusTage(D.heute, tage), bis: plusTage(D.heute, tage) } : {}) })));
     x.status = "abgeschlossen";
     return { status: status(x) };
   }],
-  ["GET", "/ordi/chairside", () => ({ offen: D.behandlungen.map((b) => behandlung(b.id)).filter((b) => !["abgebrochen", "abgeschlossen"].includes(b.status)).map((b) => ({ ...status(b), patient: person(b.patient_id), behandler: "DR-A" })), uebernahme_fehler: [] })],
+  ["GET", "/ordi/chairside", () => ({ offen: D.behandlungen.map((b) => behandlung(b.id)).filter((b) => !["abgebrochen", "abgeschlossen"].includes(b.status)).map((b) => ({ ...status(b), patient: person(b.patient_id), behandler: "DR-A" })), uebernahme_fehler: [], vorschlaege: [...new Set(D.vorschlaege.map((v) => v.patient_id))].map((p) => ({ patient: person(p), anzahl: D.vorschlaege.filter((v) => v.patient_id === p).length })) })],
+  ["GET", "/ordi/chairside/offen", () => ({ entwuerfe: D.behandlungen.filter((b) => !["abgebrochen", "abgeschlossen"].includes(b.status)).length, vorschlaege: D.vorschlaege.length, aufgaben: D.aufgaben.filter((a) => a.status === "offen").length })],
+  ["POST", "/ordi/vorschlaege/:v/annehmen", ([v], w) => {
+    const x = D.vorschlaege.find((y) => y.id === v) ?? nein(409, "schon_erledigt", "Über diesen Vorschlag wurde schon entschieden"), p = x.patient_id;
+    if (x.art === "befund") { if (!w.status.zahn) nein(422, "status_ungueltig", "Zahnstatus braucht einen Zahn und einen bekannten Befund"); zeile(p, { ...w.status, art: "status" }); }
+    if (x.art === "plan") { w.positionen.forEach((y) => pruefe(y, "plan")); const plan = neuerPlan(p, `Aus Gespräch vom ${tag(x.datum)}`); w.positionen.forEach((y) => position(plan, y)); }
+    if (x.art === "termin") { termin({ titel: D.start.terminarten.find((a) => a.id === w.termin.art_id).name, ...w.termin, patient_id: p }); D.aufgaben.filter((a) => a.art === "termin" && a.patient.id === p).forEach((a) => { a.status = "erledigt"; }); }
+    D.vorschlaege = D.vorschlaege.filter((y) => y !== x);
+    return {};
+  }],
+  ["POST", "/ordi/vorschlaege/:v/verwerfen", ([v]) => { D.vorschlaege = D.vorschlaege.filter((y) => y.id !== v); return {}; }],
   ["GET", "/v1/aufgaben", () => D.aufgaben],
   ["POST", "/v1/aufgaben/:a/erledigt", ([a], w) => { D.aufgaben.find((x) => x.id === a).status = w.erledigt ? "erledigt" : "offen"; return {}; }],
   ["GET", "/v1/lernbausteine", () => D.woerter],

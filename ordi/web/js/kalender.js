@@ -1,6 +1,7 @@
 // Termin und Warteliste (F9): Wochenraster je Raum, Monatsblatt links, Terminfinder, Verschieben per Ziehen.
-import { Z, akteLaden, alsDatum, api, feld, fenster, frage, h, isoTag, melde, name, plusTage, schreibe, tag, tun, werte, wochentag } from "./kern.js";
+import { Z, akteLaden, alsDatum, api, chairsideAn, feld, fenster, frage, h, hat, isoTag, melde, name, plusTage, schreibe, tag, tun, werte, wochentag } from "./kern.js";
 import { oeffne } from "./kartei.js";
+import { aufnahmeAusTermin, pruefe } from "./chairside.js";
 
 const K = { ab: null, tage: 5, raeume: null, monat: null, termine: [], vormerk: null, suche: null };
 const STAND = [["geplant", "Geplant"], ["wartet", "Wartet"], ["behandlung", "In Behandlung"], ["fertig", "Fertig"], ["nicht_erschienen", "Nicht erschienen"]];
@@ -76,6 +77,9 @@ export function terminFenster(t = {}) {
     return speichere({ ...w, titel, patient_id: patient?.id ?? null, behandler_id: w.behandler_id || null }, t.id);
   }]];
   if (t.id) {
+    const offen = t.behandlung && !["abgebrochen", "abgeschlossen", "uebertragen"].includes(t.behandlung.status);
+    if (t.patient && chairsideAn() && offen) knoepfe.push(["Entwurf öffnen", () => { pruefe(t.patient.id, t.behandlung.id); }]);
+    else if (t.patient && chairsideAn() && t.datum === Z.start.heute && !["fertig", "nicht_erschienen"].includes(t.stand) && hat("arzt", "assistenz")) knoepfe.push(["Aufnahme starten", () => { aufnahmeAusTermin(t); }, "aufnahme"]);
     if (t.patient) knoepfe.push(["Akte öffnen", () => { oeffne(t.patient.id); }]);
     knoepfe.push(["Absagen", () => { frage("Termin absagen?", `${tag(t.datum)}, ${t.von}: ${t.patient?.name ?? t.titel}`, "Absagen", async () => { if (await tun(() => api("POST", `/v1/termine/${t.id}/stornieren`), "Termin abgesagt")) { if (Z.pid) await tun(() => akteLaden()); await ladeKalender(); Z.neuZeichnen(); } }); }, "gefahr"]);
   }

@@ -12,8 +12,11 @@ import json
 import shutil
 import sys
 import tempfile
+from datetime import date
 from pathlib import Path
 from typing import Any
+
+from fastapi.testclient import TestClient
 
 from chairside.config import Einstellungen
 from chairside.extraktion.llm import FakeLlm
@@ -21,8 +24,6 @@ from chairside.geraetesim import SimGeraet
 from chairside.kern import Kern
 from chairside.server import ersteinrichtung
 from chairside.worker import Worker
-from fastapi.testclient import TestClient
-
 from ordi import basis, finanz
 from ordi.app import BEISPIELE, WEB, erzeuge_app
 from ordi.cli import TEST_ADMIN, TEST_ARZT, _testdaten
@@ -33,7 +34,7 @@ PREISE = {"K1": 90, "K2": 130, "KM": 170, "MHyg": 95, "Bl": 350, "Vers": 40, "VM
 
 
 def sammle(ordner: Path) -> dict[str, Any]:
-    llm = str(BEISPIELE / "rollenspiel-01.modellantwort.json")
+    llm = str(BEISPIELE / "rollenspiel-04.modellantwort.json")
     k = Kern.oeffne(Einstellungen(), ordner, llm_fabrik=lambda: FakeLlm(llm))
     basis.migriere(k.conn)
     code = ersteinrichtung(k, *TEST_ADMIN)
@@ -54,13 +55,26 @@ def sammle(ordner: Path) -> dict[str, Any]:
         termin = ruf("GET", f"/patienten/{pid}/akte")["termine"][0]["id"]
         bid = ruf("POST", "/test/beispiel", json={"termin_id": termin})["id"]
         Worker(k.zweitverbindung(), "demo").bis_leer()
+        erg = {
+            "entwurf": g.get(f"/behandlungen/{bid}/entwurf"),
+            "fragen": g.get(f"/behandlungen/{bid}/rueckfragen"),
+            "transkript": g.get(f"/behandlungen/{bid}/transkript"),
+        }
+        for r in erg["fragen"]:
+            g.post(
+                f"/behandlungen/{bid}/rueckfragen/{r['id']}/antwort", {"art": "bestaetigt"}, idempotent=True
+            )
+        g.freigeben(bid, pin=TEST_ARZT[1])
+        vorlage = ruf("GET", f"/patienten/{pid}/akte")["vorschlaege"]
+        for v in vorlage:
+            if v["art"] == "termin":
+                v["tage"] = (date.fromisoformat(v["von"]) - basis.heute(k)).days
         for x in start["katalog"]:
             x["preis_cent"] = 100 * PREISE.get(x["code"], 60 if x["abrechnung"] == "P" else 0)
         return {
             "start": start,
-            "entwurf": g.get(f"/behandlungen/{bid}/entwurf"),
-            "fragen": g.get(f"/behandlungen/{bid}/rueckfragen"),
-            "transkript": g.get(f"/behandlungen/{bid}/transkript"),
+            **erg,
+            "vorlage": vorlage,
             "druck_css": finanz._CSS,
         }
 

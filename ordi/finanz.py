@@ -17,7 +17,6 @@ from chairside.db import Transaktion
 from chairside.fehler import Problem, nicht_gefunden
 from chairside.kern import Kern
 from chairside.zeit import ulid
-
 from ordi import kartei, patienten, plaene
 from ordi.basis import datum, einstellungen, heute, kuerzel, team
 

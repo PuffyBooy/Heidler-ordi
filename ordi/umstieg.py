@@ -30,7 +30,6 @@ from chairside.db import Transaktion
 from chairside.fehler import Problem
 from chairside.kern import Kern
 from chairside.zeit import iso, ulid
-
 from ordi import akte, kartei, patienten
 from ordi.basis import heute, rolle
 from ordi.patienten import _norm
@@ -141,7 +140,7 @@ def tabelle(name: str, roh: bytes) -> tuple[int, list[list[str]]]:
         from openpyxl.reader.excel import load_workbook
 
         try:
-            mappe = load_workbook(io.BytesIO(roh), read_only=True, data_only=True)  # type: ignore[no-untyped-call]
+            mappe = load_workbook(io.BytesIO(roh), read_only=True, data_only=True)
             varianten = [
                 [[_zelle(x) for x in z] for z in b.iter_rows(values_only=True)] for b in mappe.worksheets
             ]

@@ -16,7 +16,6 @@ from chairside.db import Transaktion
 from chairside.fehler import Problem, nicht_gefunden
 from chairside.kern import Kern
 from chairside.zeit import ulid
-
 from ordi.basis import datum, kuerzel, rolle, team
 
 FDI = re.compile(r"^([1-4][1-8]|[5-8][1-5])$")

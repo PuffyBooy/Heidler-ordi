@@ -4,7 +4,6 @@ from datetime import timedelta
 from pathlib import Path
 
 from chairside import audit
-
 from ordi import patienten
 from ordi.cli import sichern
 from tests.conftest import Ordi

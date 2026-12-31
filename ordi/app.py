@@ -12,18 +12,30 @@ from pathlib import Path
 from typing import Annotated, Any
 from urllib.parse import quote
 
+from fastapi import Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
+from fastapi.responses import HTMLResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
 from chairside import api as chairside_api
 from chairside import audit, auth, behandlung, stammdaten
 from chairside.auth import Sitzung
 from chairside.db import Transaktion
 from chairside.fehler import Problem, nicht_gefunden
 from chairside.kern import Kern
-from fastapi import Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
-from fastapi.responses import HTMLResponse, Response
-from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
-
-from ordi import __version__, akte, basis, bruecke, finanz, kartei, patienten, plaene, termine, umstieg
+from ordi import (
+    __version__,
+    akte,
+    basis,
+    bruecke,
+    finanz,
+    kartei,
+    patienten,
+    plaene,
+    termine,
+    umstieg,
+    vorschlaege,
+)
 
 # Windows liest Dateitypen aus der Registrierung, dort steht für .js oft text/plain
 for _endung, _typ in ((".js", "text/javascript"), (".css", "text/css"), (".svg", "image/svg+xml"),
@@ -32,7 +44,7 @@ for _endung, _typ in ((".js", "text/javascript"), (".css", "text/css"), (".svg",
 
 P = "/api/ordi"
 WEB = Path(str(resources.files(__package__).joinpath("web")))
-BEISPIELE = Path(str(resources.files(__package__).joinpath("beispiele")))
+BEISPIELE = Path(str(resources.files("chairside").joinpath("beispiele")))
 
 CSP = (
     "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' wss: ws:;"
@@ -106,6 +118,14 @@ class ParoAnfrage(BaseModel):
     zaehne: dict[str, dict[str, Any]]
 
 
+class VorschlagAnnahme(BaseModel):
+    """Was die Person nach dem Ansehen bestätigt, also auch geänderte Angaben."""
+
+    status: dict[str, Any] | None = None
+    positionen: list[dict[str, Any]] = Field(default_factory=list, max_length=64)
+    termin: TerminAnfrage | None = None
+
+
 class DokumentPfade(BaseModel):
     pfade: list[str] = Field(max_length=100_000)
     ordner_ist_nummer: bool = False
@@ -119,6 +139,7 @@ def erzeuge_app(
     k: Kern, ca_fingerabdruck: str | None = None, server_adresse: str | None = None, testmodus: bool = False
 ) -> FastAPI:
     basis.migriere(k.conn)
+    k.aufnahme_erlaubt = lambda: basis.chairside_an(k)
     app = chairside_api.erzeuge_app(k, ca_fingerabdruck, server_adresse, testmodus=testmodus)
     app.title = "Heidler Ordination"
     v = patienten.Verzeichnis()
@@ -195,6 +216,10 @@ def erzeuge_app(
             raise Problem(
                 422, "einstellung_ungueltig", "Zahlungsziel, Raster oder Kalenderzeiten sind ungültig"
             )
+        if not neu["chairside"] and basis.chairside_an(kk) and (
+            kk.conn.execute("SELECT 1 FROM behandlung WHERE status = 'aufnahme'").fetchone()
+        ):  # fmt: skip
+            raise Problem(409, "aufnahme_laeuft", "Es läuft gerade eine Aufnahme. Bitte zuerst beenden")
         with Transaktion(kk.conn):
             for name, wert in werte.items():
                 kk.conn.execute(
@@ -238,6 +263,8 @@ def erzeuge_app(
             "einwilligung": cs["einwilligung"],
             "letzte_kurzfassung": cs["letzte_kurzfassung"],
             "behandlungen": behandlung.liste(kk, s, None, None, None, pid),
+            "vorschlaege": vorschlaege.liste(kk, s, pid),
+            "chairside": basis.chairside_an(kk),
         }
 
     @app.get(P + "/recall", tags=["Ordination"])
@@ -422,7 +449,35 @@ def erzeuge_app(
                 "SELECT id, patient_id, behandler_id FROM behandlung WHERE status NOT IN"
                 " ('abgebrochen','abgeschlossen','uebertragen') ORDER BY erstellt_am").fetchall()
         ]  # fmt: skip
-        return {"offen": offen, "uebernahme_fehler": bruecke.fehlgeschlagene(kk)}
+        return {
+            "offen": offen,
+            "uebernahme_fehler": bruecke.fehlgeschlagene(kk),
+            "vorschlaege": [{"patient": personen.get(p), "anzahl": n} for p, n in vorschlaege.je_patient(kk)],
+        }
+
+    @app.post(P + "/vorschlaege/{vid}/annehmen", tags=["Ordination"])
+    def vorschlag_annehmen(vid: str, a: VorschlagAnnahme, kk: K, s: S) -> dict[str, Any]:
+        return {"id": vorschlaege.annehmen(kk, s, vid, a.status, a.positionen,
+                                           a.termin.model_dump() if a.termin else None)}  # fmt: skip
+
+    @app.post(P + "/vorschlaege/{vid}/verwerfen", tags=["Ordination"])
+    def vorschlag_verwerfen(vid: str, kk: K, s: S) -> dict[str, Any]:
+        vorschlaege.verwerfen(kk, s, vid)
+        return {"status": "ok"}
+
+    @app.get(P + "/chairside/offen", tags=["Ordination"])
+    def chairside_offen(kk: K, s: S) -> dict[str, int]:
+        """Nur Anzahlen, für die Rückfrage vor dem Ausschalten (Admin sieht keine Patientendaten)."""
+        basis.rolle(s, "admin")
+
+        def zahl(sql: str) -> int:
+            return int(kk.conn.execute(f"SELECT COUNT(*) FROM {sql}").fetchone()[0])
+
+        return {
+            "entwuerfe": zahl("behandlung WHERE status NOT IN ('abgebrochen','abgeschlossen','uebertragen')"),
+            "vorschlaege": zahl("ordi_vorschlag WHERE status = 'offen'"),
+            "aufgaben": zahl("aufgabe WHERE status = 'offen'"),
+        }
 
     @app.post(P + "/chairside/uebernehmen", tags=["Ordination"])
     def chairside_uebernehmen(kk: K, s: S) -> dict[str, Any]:
@@ -435,7 +490,7 @@ def erzeuge_app(
         if not testmodus:
             raise nicht_gefunden("Testmodus")
         b = behandlung.anlegen(kk, s, termin_id=a.termin_id, patient_id=None, behandler_id=None, raum_id=None)
-        roh = (BEISPIELE / "rollenspiel-01.transkript.json").read_bytes()
+        roh = (BEISPIELE / "rollenspiel-04.transkript.json").read_bytes()
         return behandlung.aufnahme_hochladen(kk, s, b["id"], "transkript", roh)
 
     app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
