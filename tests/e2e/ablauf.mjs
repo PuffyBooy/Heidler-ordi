@@ -46,8 +46,13 @@ await schritt("falsche PIN, dann richtige", async () => {
 });
 await schritt("suchen und öffnen", async () => {
   await s.getByLabel("Patient:innen suchen").fill("must an");
-  await s.locator("tbody tr", { hasText: "Muster Anna" }).waitFor(); await bild("suche");
-  await s.keyboard.press("Enter"); await s.locator("#eingabe").waitFor();
+  const nur = async (n) => { await s.waitForFunction((x) => { const z = [...document.querySelectorAll("tbody tr")]; return z.length === 1 && z[0].textContent.includes(x); }, n); };
+  await nur("Muster Anna"); await bild("suche");
+  // Schneller getippt, als der Server antwortet: Enter wartet auf die passende Liste und öffnet nicht die alte erste Zeile
+  await s.getByLabel("Patient:innen suchen").fill("beisp"); await nur("Beispiel Bernd");
+  await s.route(/patienten\?suche=must/, async (r) => { await new Promise((f) => setTimeout(f, 500)); await r.continue(); });
+  await s.getByLabel("Patient:innen suchen").fill("must an"); await s.keyboard.press("Enter"); await s.locator("#eingabe").waitFor();
+  assert.match(await s.locator(".pat-name").textContent(), /MUSTER/); await s.unroute(/patienten\?suche=must/);
   for (const t of ["Allergien", "Erkrankungen", "Medikamente"]) await s.locator(".warnung span", { hasText: t }).waitFor();
 });
 await schritt("Eingabezeile", async () => {
