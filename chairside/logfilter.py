@@ -9,7 +9,7 @@ from typing import Any
 
 ERLAUBT = frozenset(
     {"behandlung_id", "job_id", "dauer_ms", "fehler_code", "modell", "status", "anzahl", "methode", "pfad",
-     "status_code", "prozess"}
+     "status_code", "prozess", "vorfall"}
 )  # fmt: skip
 _STANDARD = frozenset(logging.LogRecord("", 0, "", 0, "", (), None).__dict__) | {
     "message",

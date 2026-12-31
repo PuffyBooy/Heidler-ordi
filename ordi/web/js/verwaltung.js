@@ -2,11 +2,13 @@
 import { DEMO, Z, api, cent, chairsideAn, euro, feld, fenster, frage, h, hat, melde, name, tag, tun, vorschau, werte } from "./kern.js";
 import { oeffne } from "./kartei.js";
 import { umstiegAnsicht } from "./umstieg.js";
+import { merke, nummerZeile } from "./fehler.js";
+import { fehlerAnsicht } from "./fehlerliste.js";
 
 let bereich = "praxis";
 export const zeigeBereich = (k) => { bereich = k; };
 const zeitpunkt = (t) => new Date(t).toLocaleString("de-AT", { dateStyle: "short", timeStyle: "short" });
-const AKTION = { anmeldung_ok: "Angemeldet", anmeldung_fehler: "Falsche PIN", akte_geoeffnet: "Akte geöffnet", kartei_eingetragen: "In die Kartei eingetragen", kartei_geaendert: "Karteizeile geändert", kartei_geloescht: "Karteizeile gelöscht", stammdaten_geaendert: "Stammdaten geändert", patient_angelegt: "Patient:in angelegt", plan_angelegt: "Heilkostenplan angelegt", plan_geaendert: "Heilkostenplan geändert", rechnung_erstellt: "Honorarnote erstellt", rechnung_storniert: "Honorarnote storniert", zahlung_gebucht: "Zahlung gebucht", termin_angelegt: "Termin angelegt", termin_geaendert: "Termin geändert", termin_stand: "Warteliste geändert", freigabe_ok: "Eintrag freigegeben", einstellungen_geaendert: "Einstellungen geändert", katalog_geaendert: "Leistungskatalog geändert", geraet_gekoppelt: "Arbeitsplatz gekoppelt", geraet_widerrufen: "Arbeitsplatz gesperrt", benutzer_angelegt: "Person angelegt", benutzer_entsperrt: "Person entsperrt", benutzer_deaktiviert: "Zugang gesperrt", benutzer_pin_zurueckgesetzt: "Neue PIN vergeben", raum_angelegt: "Raum angelegt" };
+const AKTION = { anmeldung_ok: "Angemeldet", anmeldung_fehler: "Falsche PIN", akte_geoeffnet: "Akte geöffnet", kartei_eingetragen: "In die Kartei eingetragen", kartei_geaendert: "Karteizeile geändert", kartei_geloescht: "Karteizeile gelöscht", stammdaten_geaendert: "Stammdaten geändert", patient_angelegt: "Patient:in angelegt", plan_angelegt: "Heilkostenplan angelegt", plan_geaendert: "Heilkostenplan geändert", rechnung_erstellt: "Honorarnote erstellt", rechnung_storniert: "Honorarnote storniert", zahlung_gebucht: "Zahlung gebucht", termin_angelegt: "Termin angelegt", termin_geaendert: "Termin geändert", termin_stand: "Warteliste geändert", freigabe_ok: "Eintrag freigegeben", einstellungen_geaendert: "Einstellungen geändert", katalog_geaendert: "Leistungskatalog geändert", geraet_gekoppelt: "Arbeitsplatz gekoppelt", geraet_widerrufen: "Arbeitsplatz gesperrt", benutzer_angelegt: "Person angelegt", benutzer_entsperrt: "Person entsperrt", benutzer_deaktiviert: "Zugang gesperrt", benutzer_pin_zurueckgesetzt: "Neue PIN vergeben", raum_angelegt: "Raum angelegt", fehler_erledigt: "Fehler als erledigt markiert", fehler_wieder_offen: "Fehler wieder geöffnet" };
 const zeilenKopf = (...t) => h("thead", {}, h("tr", {}, t.map((x) => h("th", {}, x))));
 export const startNeu = async () => { Z.start = await api("GET", "/ordi/start"); };
 const nochmal = async () => { await tun(startNeu); Z.neuZeichnen(); };
@@ -63,6 +65,7 @@ const BEREICHE = {
     h("table", { class: "liste" }, zeilenKopf("Name", "Art", "Zuletzt gesehen", ""), h("tbody", {}, l.map((g) => h("tr", { class: g.widerrufen ? "alt" : "" }, h("td", {}, g.name), h("td", {}, g.typ === "ipad" ? "iPad" : "Arbeitsplatz"), h("td", {}, g.zuletzt_gesehen ? new Date(g.zuletzt_gesehen).toLocaleString("de-AT", { dateStyle: "short", timeStyle: "short" }) : "nie"), h("td", { class: "zahl" }, g.widerrufen ? "gesperrt" : g.id === Z.ich.geraet_id ? "dieser Platz" : h("button", { onclick: () => frage("Arbeitsplatz sperren?", `${g.name} kann danach nicht mehr auf den Server zugreifen, bis er neu gekoppelt wird.`, "Sperren", async () => { if (!(await tun(() => api("POST", `/v1/geraete/${g.id}/widerrufen`), "Gesperrt"))) return false; Z.neuZeichnen(); }) }, "Sperren"))))))];
   }],
   import: ["Umstieg von Softdent", umstiegAnsicht],
+  fehler: ["Fehler", fehlerAnsicht],
   chairside: ["Chairside", async () => {
     const an = chairsideAn();
     const setze = async (wert) => { const r = await tun(() => api("PUT", "/ordi/einstellungen", { chairside: wert }), wert ? "Chairside ist eingeschaltet" : "Chairside ist ausgeschaltet"); if (!r) return false; nochmal(); };
@@ -91,15 +94,15 @@ const BEREICHE = {
       h("button", { onclick: async () => { const r = await tun(() => api("GET", "/v1/audit/pruefen")); if (r) melde(r.ok ? "Protokoll ist lückenlos und unverändert" : "Das Protokoll ist beschädigt!", r.ok ? "ok" : "fehler"); } }, "Protokoll prüfen")];
   }],
 };
-const NUR_ADMIN = ["chairside", "personen", "raeume", "plaetze", "import", "system"], NUR_ARZT = ["lernen"];
+const NUR_ADMIN = ["chairside", "personen", "raeume", "plaetze", "import", "fehler", "system"], NUR_ARZT = ["lernen"];
 
 export function verwaltungAnsicht() {
   const sichtbar = Object.entries(BEREICHE).filter(([k]) => (!NUR_ADMIN.includes(k) || hat("admin")) && (!NUR_ARZT.includes(k) || (hat("arzt") && chairsideAn())));
   if (!sichtbar.some(([k]) => k === bereich)) bereich = "praxis";
   const inhalt = h("div", { class: "verw-inhalt" }, "Lädt …");
   const [titel, baue] = BEREICHE[bereich];
-  Promise.resolve().then(baue).then((x) => inhalt.replaceChildren(h("h1", {}, titel), ...[x].flat(Infinity).filter(Boolean)), (e) => { console.error(e); inhalt.replaceChildren(h("p", { class: "hinweis" }, e.message)); });
-  return h("div", { class: "ansicht verwaltung" }, h("nav", { "aria-label": "Verwaltung" }, sichtbar.map(([k, [t]]) => h("button", { class: k === bereich ? "an" : "", onclick: () => { bereich = k; Z.neuZeichnen(); } }, t))), inhalt);
+  Promise.resolve().then(baue).then((x) => inhalt.replaceChildren(h("h1", {}, titel), ...[x].flat(Infinity).filter(Boolean)), (e) => { console.error(e); if (!e.nummer) merke("oberflaeche_fehler", e); inhalt.replaceChildren(h("p", { class: "hinweis" }, e.nummer ? e.message : "Das ließ sich nicht anzeigen.", nummerZeile(e.nummer ? e : { nummer: "OH-8003" }))); });
+  return h("div", { class: "ansicht verwaltung" }, h("nav", { "aria-label": "Verwaltung" }, sichtbar.map(([k, [t]]) => h("button", { class: k === bereich ? "an" : "", onclick: () => { bereich = k; Z.neuZeichnen(); } }, t, k === "fehler" && Z.start.offene_fehler > 0 && h("small", { class: "zaehler", title: "Offene Fehler" }, Z.start.offene_fehler)))), inhalt);
 }
 
 // ── Finanzverwaltung ─────────────────────────────────────────────────────

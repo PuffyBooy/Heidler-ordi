@@ -22,6 +22,8 @@ const bild = async (name) => { if (bilder) await s.screenshot({ path: `${bilder}
 const schritt = async (name, fn) => {
   try { await fn(); console.log(`✓ ${name}`); } catch (e) { console.log(`✗ ${name}\n${e.message}`); await s.screenshot({ path: join(tmpdir(), "fehler.png") }); await b.close(); console.log(fehler.join("\n")); process.exit(1); }
 };
+/** Absichtliche Serverfehler stehen als „status of 500“ in der Konsole und zählen nicht. */
+const ohne500 = () => { for (let i = fehler.length - 1; i >= 0; i--) if (/status of 500/.test(fehler[i])) fehler.splice(i, 1); };
 const knopf = (name, wo = s) => wo.getByRole("button", { name, exact: true });
 const meldung = (t) => s.locator(".meldung", { hasText: t }).waitFor();
 const fenster = () => s.locator("dialog[open]").last();
@@ -170,6 +172,19 @@ await schritt("Rollen, Sperre und Server", async () => {
   await knopf("Arbeitsplätze").click(); await knopf("Neuer Arbeitsplatz").click(); await fenster().getByLabel("Name").fill("Labor"); await knopf("Code erzeugen", fenster()).click(); await s.locator(".gross-code").waitFor(); await bild("kopplungscode"); await s.keyboard.press("Escape");
   await knopf("Server").click(); await s.getByRole("heading", { name: "Protokoll" }).waitFor(); await bild("server"); await s.getByRole("cell", { name: "Person entsperrt" }).first().waitFor(); await knopf("Protokoll prüfen").click(); await meldung("lückenlos");
   await knopf("Abmelden").click(); await an("AS-C", "604815"); await s.getByLabel("Patient:innen suchen").waitFor();
+});
+await schritt("Fehler-Tracking: melden, finden, erledigen", async () => {
+  await s.keyboard.press("F3"); await knopf("Abmelden").click(); await s.locator(".kacheln").getByText("ADMIN", { exact: true }).click(); await s.getByLabel("PIN").fill("907153"); await s.keyboard.press("Enter");
+  const nav = s.locator(".verwaltung nav button", { hasText: "Fehler" }), reihe = (t) => s.locator(".verw-inhalt tbody tr[tabindex]", { hasText: t });
+  await nav.click(); await knopf("Testfehler auslösen").click(); await s.locator(".meldung .fehlernr", { hasText: "OH-9001 · Vorfall" }).waitFor();
+  const vorfall = (await s.locator(".meldung .fehlernr").textContent()).split("Vorfall ")[1]; await reihe("OH-9001").waitFor(); await bild("fehler"); ohne500();
+  // Programmfehler im Browser: kommt an, aber ohne den Meldungstext
+  await s.evaluate(() => { setTimeout(() => { throw new TypeError("Muster Anna 1960"); }); }); await meldung("Im Programm ist ein Fehler aufgetreten");
+  assert.match(fehler.pop(), /Muster Anna/); await s.waitForTimeout(300); await nav.click(); await reihe("OH-8003").first().click(); await fenster().getByText("TypeError").waitFor();
+  assert.ok(!(await fenster().textContent()).includes("Muster")); await s.keyboard.press("Escape");
+  await s.getByLabel("Code oder Vorfallnummer").fill(vorfall.toLowerCase()); assert.equal(await reihe("").count(), 1); await reihe("OH-9001").click(); await fenster().getByText("testfehler").first().waitFor(); await bild("fehlerbericht");
+  await knopf("Erledigt", fenster()).click(); await meldung("Gespeichert"); await s.getByText("Dazu ist nichts gespeichert.").waitFor();
+  await s.getByLabel("Code oder Vorfallnummer").fill("2104"); await s.getByText("Leistung braucht Flächen").waitFor(); await s.getByLabel("Code oder Vorfallnummer").fill("");
 });
 if (demo) await schritt("Rundgang: jede Station", async () => {
   const oeffne = async () => { if (await knopf("Rundgang").count()) await knopf("Rundgang").click(); else await knopf("Rundgang durch alle Bereiche").click(); await s.locator(".stationen").waitFor(); };

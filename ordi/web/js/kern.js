@@ -1,5 +1,7 @@
 // Gemeinsame Bausteine: DOM, Server-Aufrufe, Zustand, Meldungen, Fenster, Datum und Geld.
 
+import { merke, nummerZeile, sendeFehler } from "./fehler.js";
+
 export const DEMO = document.documentElement.dataset.demo === "1";
 
 /** Zustand der Oberfläche. Patientendaten stehen nur hier im Speicher, nie im Browser-Speicher. */
@@ -29,6 +31,8 @@ export class ApiFehler extends Error {
     super(daten?.title || (status ? `Der Server meldet einen Fehler (${status})` : "Der Server ist nicht erreichbar"));
     this.status = status;
     this.code = daten?.code;
+    this.nummer = daten ? daten.nummer : status ? "OH-8002" : "OH-8001"; // feste Codes: ordi/fehlercodes.csv
+    this.vorfall = daten?.vorfall;
   }
 }
 
@@ -54,13 +58,15 @@ export async function api(methode, pfad, daten, optionen = {}) {
   try {
     r = await fetch("/api" + pfad, { method: methode, headers: kopf, body });
   } catch {
+    merke("server_nicht_erreichbar");
     throw new ApiFehler(0);
   }
+  sendeFehler();
   if (!r.ok) {
-    const d = await r.json().catch(() => null);
+    let d = await r.json().catch(() => null);
+    if (!d?.nummer) { merke("antwort_unlesbar"); d = null; }
     if (r.status === 401 && Z.token) Z.sperren("Die Anmeldung ist abgelaufen.");
     if (d?.code === "chairside_aus") Z.start.einstellungen.chairside = false;
-    if (r.status === 422 && d?.detail) throw new ApiFehler(422, { title: "Eine Angabe ist ungültig", code: "validierung" });
     throw new ApiFehler(r.status, d);
   }
   if (optionen.roh === "text") return r.text();
@@ -75,10 +81,17 @@ export async function tun(fn, erfolg) {
     if (erfolg) melde(erfolg);
     return erg ?? true;
   } catch (e) {
-    if (!(e instanceof ApiFehler)) console.error(e);
-    melde(e instanceof ApiFehler ? e.message : "Das hat nicht geklappt. Bitte noch einmal versuchen.", "fehler");
+    meldeFehler(e);
     return undefined;
   }
+}
+
+/** Zeigt einen Fehler mit Code. Was nicht vom Server kommt, ist ein Programmfehler und wird gesammelt. */
+export function meldeFehler(e) {
+  if (e instanceof ApiFehler) return melde(e.message, "fehler", e);
+  console.error(e);
+  merke("oberflaeche_fehler", e);
+  melde("Das hat nicht geklappt. Bitte noch einmal versuchen.", "fehler", { nummer: "OH-8003" });
 }
 
 export async function akteLaden(pid = Z.pid) {
@@ -111,14 +124,14 @@ export const imTeam = () => hat("arzt", "assistenz", "verwaltung");
 export const hat = (...rollen) => rollen.some((r) => Z.ich?.rollen.includes(r));
 
 // ── Meldungen und Fenster ────────────────────────────────────────────────
-export function melde(text, art = "ok") {
+export function melde(text, art = "ok", nr = null) {
   let box = document.getElementById("meldungen");
   if (!box) document.body.append((box = h("div", { id: "meldungen", role: "status", "aria-live": "polite" })));
   // Offene Fenster liegen in der obersten Ebene; die Meldung muss mit hinein, sonst ist sie verdeckt
   ([...document.querySelectorAll("dialog[open]")].pop() ?? document.body).append(box);
-  const m = h("div", { class: `meldung ${art}` }, text);
+  const m = h("div", { class: `meldung ${art}` }, text, nummerZeile(nr));
   box.replaceChildren(m);
-  setTimeout(() => m.remove(), art === "fehler" ? 7000 : 3000);
+  setTimeout(() => m.remove(), nr?.vorfall ? 20000 : art === "fehler" ? 7000 : 3000);
 }
 
 /** Fenster mit Knöpfen. `knoepfe`: [Text, async () => true|false (offen lassen), Klasse]. */

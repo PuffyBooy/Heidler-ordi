@@ -1,5 +1,6 @@
 // Rahmen: Reiter, F-Tasten, linke Spalte, Statuszeile.
-import { DEMO, Z, akteLaden, api, chairsideAn, fenster, frage, h, hat, imTeam, tag, tun, wochentag } from "./kern.js";
+import { DEMO, Z, akteLaden, api, chairsideAn, fenster, frage, h, hat, imTeam, melde, tag, tun, wochentag } from "./kern.js";
+import { sendeFehler, ueberwache } from "./fehler.js";
 import { anmeldung } from "./anmeldung.js";
 import { linkeSpalte, patientenkasten, planungAnsicht, zahnschemaAnsicht } from "./kartei.js";
 import { dokumenteAnsicht, finanzAnsicht, kfoAnsicht, paroAnsicht, patTermineAnsicht, stammdatenAnsicht, sucheAnsicht } from "./patient.js";
@@ -86,6 +87,7 @@ Z.sperren = sperren;
 let letzter = null;
 async function weiter() {
   if (!(await tun(startNeu))) return;
+  sendeFehler();
   if (letzter && letzter !== Z.ich.benutzer_id) { Z.pid = null; Z.akte = null; Z.reiter = "suche"; }
   letzter = Z.ich.benutzer_id;
   if (!imTeam()) Z.reiter = "verwaltung";
@@ -115,4 +117,5 @@ Z.rundgang = async () => {
   rundgang(wurzel, { weiter, wechsle, zurAnmeldung: () => sperren("") });
 };
 
+ueberwache(() => melde("Im Programm ist ein Fehler aufgetreten. Bitte prüfen, ob alles gespeichert ist.", "fehler", { nummer: "OH-8003" }));
 anmeldung(wurzel, weiter);

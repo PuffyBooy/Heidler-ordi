@@ -89,6 +89,7 @@ const GRUPPEN = [
     ["Arbeitsplätze", "Kopplungscode erzeugen, verlorenes Gerät sperren", verw("plaetze")],
     ["Umstieg von Softdent", "Listen prüfen und übernehmen", verw("import")],
     ["Chairside ein- und ausschalten", "Ein Schalter für alle Plätze", verw("chairside")],
+    ["Fehler", "Was am Server oder an einem Platz schiefging, mit Code und Hilfe", verw("fehler")],
     ["Server", "Zustand, Sicherung und Protokoll", verw("system")]]],
 ];
 

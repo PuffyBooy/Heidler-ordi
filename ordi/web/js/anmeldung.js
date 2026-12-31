@@ -1,5 +1,6 @@
 // Arbeitsplatz koppeln und mit PIN anmelden. Der Geräteschlüssel liegt nicht auslesbar in IndexedDB.
 import { DEMO, Z, api, h, melde, tun } from "./kern.js";
+import { nummerZeile } from "./fehler.js";
 
 const b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b)));
 
@@ -61,7 +62,7 @@ export async function anmeldung(wurzel, weiter, hinweis = "") {
   let personen;
   try { personen = await api("GET", `/v1/anmelden/kacheln?geraet_id=${encodeURIComponent(g.id)}`); } catch (e) {
     if (e.status === 401 || e.status === 403 || e.status === 404) { await geraet(null); return zeigeKopplung(wurzel, weiter, "Dieser Arbeitsplatz ist am Server nicht mehr bekannt. Bitte neu koppeln."); }
-    return wurzel.replaceChildren(kasten(h("p", { class: "hinweis" }, `${e.message}.`), h("button", { class: "haupt", onclick: () => anmeldung(wurzel, weiter) }, "Erneut versuchen")));
+    return wurzel.replaceChildren(kasten(h("p", { class: "hinweis" }, `${e.message}.`, nummerZeile(e)), h("button", { class: "haupt", onclick: () => anmeldung(wurzel, weiter) }, "Erneut versuchen")));
   }
   const pins = DEMO ? await api("GET", "/demo/pins") : [];
   let kuerzel = DEMO ? "DR-A" : localStorage.getItem("zuletzt");

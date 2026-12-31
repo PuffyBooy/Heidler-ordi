@@ -24,8 +24,29 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy
       - run: uv run pytest -q
-      - run: node --test tests/eingabe.test.mjs tests/aufnahme.test.mjs tests/rundgang.test.mjs
-      - run: uv run python scripts/demo_bauen.py _site
+      - run: node --test tests/*.test.mjs
+
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.32"
+      - run: uv run --frozen --no-dev python scripts/demo_bauen.py _site
+      - run: npm install --no-save --no-package-lock playwright@1.56 && npx playwright install --with-deps chromium
+      - name: Ganzer Ablauf im Browser, auch Fehler-Tracking und jede Station im Rundgang
+        run: |
+          python3 -m http.server 8090 --directory _site >/dev/null 2>&1 &
+          node tests/e2e/ablauf.mjs http://localhost:8090/ demo
+      - name: Bild bei Fehler (nur erfundene Daten)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-fehler
+          path: /tmp/fehler.png
+          if-no-files-found: ignore
 
   windows:
     runs-on: windows-latest

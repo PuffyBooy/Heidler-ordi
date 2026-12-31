@@ -24,7 +24,7 @@ from chairside.geraetesim import SimGeraet
 from chairside.kern import Kern
 from chairside.server import ersteinrichtung
 from chairside.worker import Worker
-from ordi import basis, finanz
+from ordi import basis, fehler, finanz
 from ordi.app import BEISPIELE, WEB, erzeuge_app
 from ordi.cli import TEST_ADMIN, TEST_ARZT, TEST_ASSISTENZ, _testdaten
 
@@ -75,6 +75,7 @@ def sammle(ordner: Path) -> dict[str, Any]:
             "start": start,
             **erg,
             "vorlage": vorlage,
+            "fehlercodes": fehler.codeliste(),
             "druck_css": finanz._CSS,
             "pins": [TEST_ARZT, TEST_ASSISTENZ, TEST_ADMIN],
         }

@@ -13,7 +13,9 @@ from typing import Annotated, Any
 from urllib.parse import quote
 
 from fastapi import Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
-from fastapi.responses import HTMLResponse, Response
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -29,6 +31,7 @@ from ordi import (
     basis,
     betrieb,
     bruecke,
+    fehler,
     finanz,
     kartei,
     patienten,
@@ -136,6 +139,56 @@ class BeispielAnfrage(BaseModel):
     termin_id: str
 
 
+class ErledigtAnfrage(BaseModel):
+    erledigt: bool = True
+
+
+def _fehler_beantworten(app: FastAPI, sammler: fehler.Sammler) -> None:
+    """Jede Fehlerantwort trägt ihren festen Code (`nummer`), Gesammeltes auch die Vorfallnummer.
+    Für die iPad-App kommen nur Felder dazu, die bisherigen bleiben gleich."""
+
+    def aufruf(a: Request) -> str:
+        # das Muster der Route, nie die Adresse selbst: dort stehen IDs und Suchbegriffe
+        return f"{a.method} {getattr(a.scope.get('route'), 'path', '(unbekannt)')}"
+
+    def antwort(status: int, c: fehler.Code, titel: str, vorfall: str | None, **rest: Any) -> JSONResponse:
+        inhalt = {"type": f"https://chairside.local/fehler/{c.schluessel}", "title": titel, "status": status,
+                  "code": c.schluessel, **rest, "nummer": c.nummer}  # fmt: skip
+        if vorfall:
+            inhalt["vorfall"] = vorfall
+        return JSONResponse(inhalt, status, {"Cache-Control": "no-store"}, "application/problem+json")
+
+    async def problem(a: Request, p: Exception) -> JSONResponse:
+        assert isinstance(p, Problem)
+        c, vorfall = fehler.code(p.code), None
+        if c.stufe != "hinweis":
+            vorfall = sammler.melden(
+                c.schluessel, aufruf=aufruf(a), geraet_id=getattr(a.state, "geraet_id", None)
+            )
+        return antwort(p.status, c, p.titel, vorfall, **{**p.extra, "code": p.code})
+
+    async def eingabe(a: Request, exc: Exception) -> JSONResponse:
+        assert isinstance(exc, RequestValidationError)
+        # nur Feldnamen aus unseren Modellen, nie Werte
+        felder = sorted({x["loc"][1] for x in exc.errors() if len(x["loc"]) > 1 and isinstance(x["loc"][1], str)
+                         and x["type"] != "extra_forbidden"})  # fmt: skip
+        vorfall = sammler.melden("eingabe_ungueltig", aufruf=aufruf(a), ort=", ".join(felder[:5]),
+                                 geraet_id=getattr(a.state, "geraet_id", None))  # fmt: skip
+        c = fehler.code("eingabe_ungueltig")
+        return antwort(422, c, c.titel, vorfall, detail=jsonable_encoder(exc.errors()))
+
+    async def unerwartet(a: Request, exc: Exception) -> JSONResponse:
+        schluessel, vorfall = sammler.ausnahme(
+            exc, aufruf=aufruf(a), geraet_id=getattr(a.state, "geraet_id", None)
+        )
+        c = fehler.code(schluessel)
+        return antwort(500, c, c.titel, vorfall)
+
+    app.add_exception_handler(Problem, problem)
+    app.add_exception_handler(RequestValidationError, eingabe)
+    app.add_exception_handler(Exception, unerwartet)
+
+
 def erzeuge_app(
     k: Kern, ca_fingerabdruck: str | None = None, server_adresse: str | None = None, testmodus: bool = False
 ) -> FastAPI:
@@ -144,17 +197,24 @@ def erzeuge_app(
     app = chairside_api.erzeuge_app(k, ca_fingerabdruck, server_adresse, testmodus=testmodus)
     app.title = "Heidler Ordination"
     v = patienten.Verzeichnis()
+    sammler = fehler.Sammler(k.daten / "chairside.db", k.uhr, __version__)
+    app.state.fehler = sammler
+    _fehler_beantworten(app, sammler)
 
     def kern() -> Iterator[Kern]:
         with k.sperre:
             yield k
 
     def sitzung(
-        kk: Annotated[Kern, Depends(kern)], authorization: Annotated[str | None, Header()] = None
+        kk: Annotated[Kern, Depends(kern)],
+        anfrage: Request,
+        authorization: Annotated[str | None, Header()] = None,
     ) -> Sitzung:
         if not authorization or not authorization.startswith("Bearer "):
             raise Problem(401, "nicht_angemeldet", "Bitte anmelden")
-        return auth.sitzung_aus_token(kk.conn, kk.uhr, kk.e.server, authorization[7:])
+        s = auth.sitzung_aus_token(kk.conn, kk.uhr, kk.e.server, authorization[7:])
+        anfrage.state.geraet_id = s.geraet_id  # bei einem Fehler: an welchem Platz
+        return s
 
     K = Annotated[Kern, Depends(kern)]
     S = Annotated[Sitzung, Depends(sitzung)]
@@ -189,6 +249,7 @@ def erzeuge_app(
             "terminarten": termine.arten(kk),
             "raeume": stammdaten.raeume(kk),
             "kategorien": akte.KATEGORIEN,
+            "offene_fehler": fehler.anzahl_offen(kk) if s.hat("admin") else 0,
             "personen": [
                 {
                     "id": r["id"],
@@ -485,6 +546,34 @@ def erzeuge_app(
     @app.get(P + "/server", tags=["Ordination"])
     def server_zustand(kk: K, s: S) -> dict[str, Any]:
         return betrieb.zustand(kk, s, gestartet)
+
+    # ── Fehler-Tracking ──────────────────────────────────────────────────
+    @app.get(P + "/fehlercodes", tags=["Fehler"])
+    def fehlercodes(s: S) -> list[dict[str, str]]:
+        return fehler.codeliste()
+
+    @app.get(P + "/fehler", tags=["Fehler"])
+    def fehler_liste(kk: K, s: S) -> list[dict[str, Any]]:
+        basis.rolle(s, "admin")
+        sammler.warte(1)
+        return fehler.liste(kk)
+
+    @app.post(P + "/fehler", tags=["Fehler"])
+    def fehler_melden(a: fehler.FehlerMeldung, s: S) -> dict[str, str]:
+        return {"vorfall": fehler.aus_oberflaeche(sammler, s, a)}
+
+    @app.post(P + "/fehler/{fid}/erledigt", tags=["Fehler"])
+    def fehler_erledigt(fid: str, a: ErledigtAnfrage, kk: K, s: S) -> dict[str, Any]:
+        fehler.erledigen(kk, s, fid, a.erledigt)
+        return {"status": "ok"}
+
+    @app.post(P + "/test/fehler", tags=["Testmodus"])
+    def testfehler(s: S) -> None:
+        """Nur im Testmodus: löst absichtlich einen Fehler aus, um das Tracking auszuprobieren."""
+        basis.rolle(s, "admin")
+        if not testmodus:
+            raise nicht_gefunden("Testmodus")
+        raise RuntimeError("Absichtlicher Testfehler")
 
     @app.post(P + "/chairside/uebernehmen", tags=["Ordination"])
     def chairside_uebernehmen(kk: K, s: S) -> dict[str, Any]:

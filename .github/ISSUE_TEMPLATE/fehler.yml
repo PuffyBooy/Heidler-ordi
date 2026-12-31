@@ -1,0 +1,36 @@
+name: Fehler melden
+description: Etwas funktioniert nicht
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Dieses Repo ist öffentlich.** Bitte keine Namen, Geburtsdaten, SVNR oder Bildschirmfotos mit echten Patientendaten.
+  - type: input
+    id: code
+    attributes:
+      label: Fehlercode
+      description: Steht unter der roten Meldung, zum Beispiel OH-9001
+      placeholder: OH-
+    validations:
+      required: true
+  - type: textarea
+    id: ablauf
+    attributes:
+      label: Was wurde gerade gemacht?
+      description: In eigenen Worten, ohne Patientendaten
+    validations:
+      required: true
+  - type: textarea
+    id: bericht
+    attributes:
+      label: Bericht
+      description: Verwaltung › Fehler › Zeile anklicken › Bericht kopieren. Der Bericht enthält keine Patientendaten.
+      render: text
+  - type: checkboxes
+    id: datenschutz
+    attributes:
+      label: Datenschutz
+      options:
+        - label: Hier stehen keine Patientendaten
+          required: true

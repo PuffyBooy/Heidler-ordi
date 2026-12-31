@@ -1,5 +1,5 @@
 // Termin und Warteliste (F9): Wochenraster je Raum, Monatsblatt links, Terminfinder, Verschieben per Ziehen.
-import { Z, akteLaden, alsDatum, api, chairsideAn, feld, fenster, frage, h, hat, isoTag, melde, name, plusTage, schreibe, tag, tun, werte, wochentag } from "./kern.js";
+import { Z, akteLaden, alsDatum, api, chairsideAn, feld, fenster, frage, h, hat, isoTag, melde, meldeFehler, name, plusTage, schreibe, tag, tun, werte, wochentag } from "./kern.js";
 import { oeffne } from "./kartei.js";
 import { aufnahmeAusTermin, pruefe } from "./chairside.js";
 
@@ -29,7 +29,7 @@ async function speichere(w, tid) {
   try {
     await api(tid ? "PUT" : "POST", tid ? `/ordi/termine/${tid}` : "/ordi/termine", w);
   } catch (e) {
-    if (e.code !== "ueberschneidung") { melde(e.message, "fehler"); return false; }
+    if (e.code !== "ueberschneidung") { meldeFehler(e); return false; }
     return new Promise((fertig) => {
       let ok = false;
       fenster("Überschneidung", h("p", {}, `${e.message}. Trotzdem eintragen?`), [["Trotzdem eintragen", async () => { ok = await speichere({ ...w, trotzdem: true }, tid); }], ["Abbrechen"]], { beimSchliessen: () => fertig(ok) });
