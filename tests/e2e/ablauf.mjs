@@ -96,7 +96,7 @@ await schritt("Kalender", async () => {
   await q.dragTo(s.locator(`.spalte[data-datum="${tag}"][data-raum]`).last(), { targetPosition: { x: 20, y: 440 } });
   const trotzdem = knopf("Trotzdem eintragen"); await trotzdem.or(s.locator(".meldung")).waitFor(); if (await trotzdem.count()) await trotzdem.click(); // je nach Uhrzeit liegt dort schon etwas
   await meldung("Termin gespeichert");
-  assert.notEqual(await s.locator(".termin", { hasText: "Beispiel" }).first().evaluate((e) => e.style.top), oben);
+  await s.waitForFunction((alt) => { const t = [...document.querySelectorAll(".termin")].find((e) => e.textContent.includes("Beispiel")); return t && t.style.top !== alt; }, oben); // die Meldung kommt vor dem Neuzeichnen
 });
 await schritt("Chairside: Einwilligung bis Entwurf", async () => {
   await s.locator('[data-reiter="chairside"]').click();
