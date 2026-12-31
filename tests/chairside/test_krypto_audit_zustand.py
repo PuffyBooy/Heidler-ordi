@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import sqlite3
 from pathlib import Path
 
@@ -34,7 +35,10 @@ def test_kek_datei_rechte(tmp_path: Path) -> None:
     pfad = tmp_path / "k" / "kek.bin"
     kek = lade_oder_erzeuge_kek(pfad)
     assert len(kek) == 32 and lade_oder_erzeuge_kek(pfad) == kek
-    assert pfad.stat().st_mode & 0o777 == 0o400
+    # Windows kennt hier nur „schreibgeschützt“. Wer lesen darf, regelt dort die ACL
+    # des Datenordners (windows/server-einrichten.ps1).
+    erwartet = 0o444 if os.name == "nt" else 0o400
+    assert pfad.stat().st_mode & 0o777 == erwartet
 
 
 def test_ver_und_entschluesseln(conn: sqlite3.Connection, tmp_path: Path) -> None:

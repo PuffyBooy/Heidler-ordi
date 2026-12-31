@@ -100,6 +100,7 @@ def befehl(args: argparse.Namespace) -> int:
         with tempfile.TemporaryDirectory() as tmp:
             k = Kern.oeffne(e, Path(tmp))
             schema = erzeuge_app(k).openapi()
+            k.conn.close()  # sonst kann Windows den Wegwerf-Ordner nicht löschen
         text = json.dumps(schema, ensure_ascii=False, indent=2) + "\n"
         if args.aus:
             Path(args.aus).write_text(text, encoding="utf-8")
@@ -277,14 +278,17 @@ def _vorfuehrung(args: argparse.Namespace, e: Einstellungen) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         k = Kern.oeffne(e, Path(tmp), llm_fabrik=llm_fabrik)
         code = ersteinrichtung(k, "ADMIN", "907153")
-        w = Worker(k.zweitverbindung())
-        asr = AsrLive(k.zweitverbindung())
+        k_worker, k_asr = k.zweitverbindung(), k.zweitverbindung()
+        w = Worker(k_worker)
+        asr = AsrLive(k_asr)
         print("Vorführung mit Platzhalterdaten in einem Wegwerf-Ordner"
               + (" (echtes Sprachmodell)" if args.echtes_modell else " (Fake-Modell, absichtlich fehlerhafte Antwort)"))  # fmt: skip
         with TestClient(erzeuge_app(k)) as c:
             fuehre_durch(c, code, "ADMIN", "907153", worker=w.bis_leer,
                          wav=Path(args.wav) if args.wav else None, ws_fabrik=c.websocket_connect,
                          asr_schritt=asr.bis_fertig)  # fmt: skip
+        for offen in (k, k_worker, k_asr):
+            offen.conn.close()  # sonst kann Windows den Wegwerf-Ordner nicht löschen
     return 0
 
 
