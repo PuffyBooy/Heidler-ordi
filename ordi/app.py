@@ -23,7 +23,7 @@ from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from ordi import __version__, akte, basis, bruecke, finanz, kartei, patienten, plaene, termine
+from ordi import __version__, akte, basis, bruecke, finanz, kartei, patienten, plaene, termine, umstieg
 
 # Windows liest Dateitypen aus der Registrierung, dort steht für .js oft text/plain
 for _endung, _typ in ((".js", "text/javascript"), (".css", "text/css"), (".svg", "image/svg+xml"),
@@ -104,6 +104,11 @@ class StandAnfrage(BaseModel):
 
 class ParoAnfrage(BaseModel):
     zaehne: dict[str, dict[str, Any]]
+
+
+class DokumentPfade(BaseModel):
+    pfade: list[str] = Field(max_length=100_000)
+    ordner_ist_nummer: bool = False
 
 
 class BeispielAnfrage(BaseModel):
@@ -239,11 +244,30 @@ def erzeuge_app(
     def recall(kk: K, s: S) -> list[dict[str, Any]]:
         return patienten.recall_liste(kk, s, v)
 
-    @app.post(P + "/import/patienten", tags=["Ordination"])
-    def import_patienten(
-        kk: K, s: S, datei: Annotated[UploadFile, File()], probe: Annotated[bool, Form()] = True
-    ) -> dict[str, Any]:
-        return patienten.importieren(kk, s, datei.file.read(), probe)
+    # ── Umstieg von Softdent ─────────────────────────────────────────────
+    @app.get(P + "/umstieg", tags=["Umstieg"])
+    def umstieg_stand(kk: K, s: S) -> dict[str, Any]:
+        return umstieg.stand(kk, s)
+
+    @app.post(P + "/umstieg/dateien", tags=["Umstieg"])
+    def umstieg_dateien(kk: K, s: S, dateien: Annotated[list[UploadFile], File()],
+                        wahl: Annotated[str, Form()] = "{}", probe: Annotated[bool, Form()] = True) -> dict[str, Any]:  # fmt: skip
+        """`wahl`: {Dateiname: {"art": …, "zuordnung": {Feld: Spalte}}}, nur was von der Erkennung abweicht."""
+        basis.rolle(s, "admin")
+        roh = [(d.filename or "Datei", d.file.read(umstieg.MAX_DATEI + 1)) for d in dateien]
+        return umstieg.uebernehmen(kk, s, roh, umstieg.lies_wahl(wahl), probe)
+
+    @app.post(P + "/umstieg/dokumente/pruefen", tags=["Umstieg"])
+    def umstieg_dokumente_pruefen(a: DokumentPfade, kk: K, s: S) -> list[dict[str, Any] | None]:
+        return umstieg.dokumente_pruefen(kk, s, a.pfade, a.ordner_ist_nummer)
+
+    @app.post(P + "/umstieg/dokumente", tags=["Umstieg"])
+    def umstieg_dokument(
+        kk: K, s: S, datei: Annotated[UploadFile, File()], patient_id: Annotated[str, Form()],
+        pfad: Annotated[str, Form()], datum: Annotated[str, Form()] = "",
+    ) -> dict[str, Any]:  # fmt: skip
+        daten = datei.file.read(akte.MAX_DATEI + 1)
+        return {"neu": umstieg.dokument(kk, s, patient_id, pfad, datei.content_type or "", datum, daten)}
 
     # ── Kartei ───────────────────────────────────────────────────────────
     @app.get(P + "/patienten/{pid}/kartei", tags=["Ordination"])

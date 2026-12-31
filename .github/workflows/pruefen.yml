@@ -53,6 +53,21 @@ jobs:
           Remove-Item tm.log, tm.err -ErrorAction SilentlyContinue
           exit $ergebnis
 
+      - name: Prüfprogramm für den Softdent-Server, gegen eine erfundene Datenbank
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          SqlLocalDB create MSSQLLocalDB -s
+          $v = New-Object Data.SqlClient.SqlConnection "Server=(localdb)\MSSQLLocalDB;Integrated Security=SSPI;Connect Timeout=60"
+          $v.Open()
+          foreach ($sql in "CREATE DATABASE Probe", "USE Probe; CREATE TABLE Patient (Nr int PRIMARY KEY, Nachname nvarchar(50)); CREATE TABLE Kartei (Id int, PatNr int REFERENCES Patient(Nr)); INSERT INTO Patient VALUES (1, 'GEHEIM')") { $b = $v.CreateCommand(); $b.CommandText = $sql; [void]$b.ExecuteNonQuery() }
+          $v.Close()
+          .\windows\softdent-pruefen.ps1 -Instanz "(localdb)\MSSQLLocalDB" -Ziel "$env:RUNNER_TEMP\aufbau.txt"
+          $t = Get-Content "$env:RUNNER_TEMP\aufbau.txt" -Raw -Encoding UTF8
+          $t
+          foreach ($x in "TABELLE dbo.Patient (1 Zeilen)", "Nachname nvarchar(100)", "PatNr int(4) -> dbo.Patient.Nr") { if (-not $t.Contains($x)) { throw "Fehlt im Bericht: $x" } }
+          if ($t.Contains("GEHEIM")) { throw "Der Bericht enthält Inhalte" }
+
       - name: Server einrichten (Windows PowerShell 5.1, wie in der Ordination)
         shell: powershell
         run: .\windows\server-einrichten.ps1 -Pin 482917
