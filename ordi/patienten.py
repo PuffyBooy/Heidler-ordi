@@ -3,8 +3,6 @@ Geburtsjahr) und mit allen Stammdaten verschlüsselt in `ordi_patient`."""
 
 from __future__ import annotations
 
-import csv
-import io
 import json
 import re
 from datetime import date
@@ -17,7 +15,7 @@ from chairside.fehler import Problem, nicht_gefunden
 from chairside.kern import Kern
 from chairside.zeit import ulid
 
-from ordi.basis import heute, rolle, team
+from ordi.basis import heute, team
 
 FELDER = (
     "nachname", "vorname", "titel", "anrede", "geburtsdatum", "svnr", "strasse", "plz", "ort", "land",
@@ -235,91 +233,6 @@ def aendern(k: Kern, s: Sitzung, pid: str, stand: int, daten: dict[str, Any]) ->
         audit.schreibe(k.conn, k.uhr, s.benutzer_id, "stammdaten_geaendert", "patient", pid,
                        {"felder": sorted(f for f in FELDER if d[f] != alt[f])}, geraet_id=s.geraet_id)  # fmt: skip
     return lesen(k, s, pid)
-
-
-# ── Übernahme aus Softdent (CSV-Export) ──────────────────────────────────
-SPALTEN = {
-    "nr": ("patnr", "patientennummer", "patientennr", "nr", "nummer", "patid", "id"),
-    "nachname": ("nachname", "zuname", "familienname", "name"),
-    "vorname": ("vorname",),
-    "titel": ("titel",),
-    "anrede": ("anrede", "geschlecht"),
-    "geburtsdatum": ("geburtsdatum", "gebdatum", "geburtstag", "gebdat", "geb"),
-    "svnr": ("svnr", "svnummer", "sozialversicherungsnummer", "versicherungsnummer"),
-    "strasse": ("strasse", "adresse", "anschrift"),
-    "plz": ("plz", "postleitzahl"),
-    "ort": ("ort", "wohnort", "stadt"),
-    "land": ("land",),
-    "telefon": ("telefon", "tel", "festnetz", "telefonprivat", "telefon1"),
-    "mobil": ("mobil", "handy", "mobiltelefon", "telefonmobil", "telefon2"),
-    "email": ("email", "mail"),
-    "versicherung": ("versicherung", "kasse", "krankenkasse", "versicherungstraeger"),
-    "zusatzversicherung": ("zusatzversicherung",),
-    "beruf": ("beruf",),
-    "zuweiser": ("zuweiser",),
-    "hausarzt": ("hausarzt",),
-    "warnhinweis": ("warnhinweis", "cave", "achtung", "risiko"),
-    "allergien": ("allergien", "allergie"),
-    "notiz": ("notiz", "bemerkung", "anmerkung", "info"),
-}
-
-
-def _lies_datum(s: str) -> str:
-    s = s.strip().split(" ")[0]
-    if m := re.fullmatch(r"(\d{1,2})\.(\d{1,2})\.(\d{4})", s):
-        return date(int(m[3]), int(m[2]), int(m[1])).isoformat()
-    return date.fromisoformat(s).isoformat() if s else ""
-
-
-def importieren(k: Kern, s: Sitzung, roh: bytes, probe: bool) -> dict[str, Any]:
-    """Liest eine CSV-Datei (Trenner ; , oder Tab, UTF-8 oder Windows-1252). `probe` schreibt nichts."""
-    rolle(s, "admin")
-    try:
-        text = roh.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        text = roh.decode("cp1252", errors="replace")
-    kopf = text.split("\n", 1)[0]
-    trenner = max(";\t,", key=kopf.count)
-    leser = csv.reader(io.StringIO(text), delimiter=trenner)
-    spalten = [re.sub(r"[^a-z0-9]", "", _norm(x)) for x in next(leser, [])]
-    zuordnung = {
-        feld: next((spalten.index(n) for n in namen if n in spalten), None) for feld, namen in SPALTEN.items()
-    }
-    if zuordnung["nachname"] is None:
-        raise Problem(422, "spalte_fehlt", "In der ersten Zeile fehlt eine Spalte Nachname")
-    gut: list[tuple[int | None, dict[str, str]]] = []
-    fehler: list[str] = []
-    vergeben = {r["nr"] for r in k.conn.execute("SELECT nr FROM ordi_patient")}
-    for i, zeile in enumerate(leser, 2):
-        if not any(x.strip() for x in zeile):
-            continue
-        w = {f: zeile[j].strip() if j is not None and j < len(zeile) else "" for f, j in zuordnung.items()}
-        try:
-            nr = int(w.pop("nr")) if w.get("nr") else None
-            w.pop("nr", None)
-            w["geburtsdatum"] = _lies_datum(w["geburtsdatum"])
-            d = _saeubern(w)
-        except (ValueError, Problem) as exc:
-            fehler.append(
-                f"Zeile {i}: {exc.titel if isinstance(exc, Problem) else 'Nummer oder Datum unlesbar'}"
-            )
-            continue
-        if nr is not None and nr in vergeben:
-            fehler.append(f"Zeile {i}: Patientennummer {nr} gibt es schon")
-            continue
-        if nr is not None:
-            vergeben.add(nr)
-        gut.append((nr, d))
-    if not probe:
-        with Transaktion(k.conn):
-            # zuerst die mit Nummer, damit neue Nummern dahinter liegen
-            for nr, d in sorted(gut, key=lambda x: (x[0] is None, x[0] or 0)):
-                _anlegen(k, s.benutzer_id, s.geraet_id, d, nr)
-    return {
-        "zeilen": len(gut), "fehler": fehler[:100], "fehler_anzahl": len(fehler), "geschrieben": not probe,
-        "erkannt": sorted(f for f, j in zuordnung.items() if j is not None),
-        "nicht_erkannt": [x for j, x in enumerate(spalten) if j not in zuordnung.values()],
-    }  # fmt: skip
 
 
 def recall_liste(k: Kern, s: Sitzung, v: Verzeichnis) -> list[dict[str, Any]]:

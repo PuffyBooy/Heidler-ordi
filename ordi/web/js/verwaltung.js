@@ -1,6 +1,7 @@
 // Verwaltung, Finanzverwaltung, Tagesliste und Recall.
 import { DEMO, Z, api, cent, euro, feld, fenster, frage, h, hat, melde, name, tag, tun, vorschau, werte } from "./kern.js";
 import { oeffne } from "./kartei.js";
+import { umstiegAnsicht } from "./umstieg.js";
 
 let bereich = "praxis";
 const zeilenKopf = (...t) => h("thead", {}, h("tr", {}, t.map((x) => h("th", {}, x))));
@@ -58,19 +59,7 @@ const BEREICHE = {
     }], ["Abbrechen"]]) }, "Neuer Arbeitsplatz")),
     h("table", { class: "liste" }, zeilenKopf("Name", "Art", "Zuletzt gesehen", ""), h("tbody", {}, l.map((g) => h("tr", { class: g.widerrufen ? "alt" : "" }, h("td", {}, g.name), h("td", {}, g.typ === "ipad" ? "iPad" : "Arbeitsplatz"), h("td", {}, g.zuletzt_gesehen ? new Date(g.zuletzt_gesehen).toLocaleString("de-AT", { dateStyle: "short", timeStyle: "short" }) : "nie"), h("td", { class: "zahl" }, g.widerrufen ? "gesperrt" : g.id === Z.ich.geraet_id ? "dieser Platz" : h("button", { onclick: () => frage("Arbeitsplatz sperren?", `${g.name} kann danach nicht mehr auf den Server zugreifen, bis er neu gekoppelt wird.`, "Sperren", async () => { if (!(await tun(() => api("POST", `/v1/geraete/${g.id}/widerrufen`), "Gesperrt"))) return false; Z.neuZeichnen(); }) }, "Sperren"))))))];
   }],
-  import: ["Übernahme aus Softdent", () => {
-    const erg = h("div");
-    const datei = h("input", { type: "file", accept: ".csv,.txt", "aria-label": "CSV-Datei", onchange: () => sende(true) });
-    const sende = async (probe) => {
-      if (!datei.files[0]) return;
-      const f = new FormData();
-      f.append("datei", datei.files[0]); f.append("probe", String(probe));
-      const r = await tun(() => api("POST", "/ordi/import/patienten", f));
-      if (!r) return;
-      erg.replaceChildren(h("h3", {}, r.geschrieben ? `${r.zeilen} Patient:innen übernommen` : `Probe: ${r.zeilen} Patient:innen lesbar, ${r.fehler_anzahl} Zeilen mit Fehlern`), h("p", {}, `Erkannte Spalten: ${r.erkannt.join(", ")}`), r.nicht_erkannt.length ? h("p", { class: "hinweis" }, `Nicht übernommen: ${r.nicht_erkannt.join(", ")}`) : "", h("ul", {}, r.fehler.map((x) => h("li", {}, x))), !r.geschrieben && r.zeilen ? h("button", { class: "haupt", onclick: () => sende(false) }, `${r.zeilen} jetzt übernehmen`) : "");
-    };
-    return [h("p", {}, "Patientenliste in Softdent als CSV oder aus Excel als CSV exportieren und hier auswählen. Zuerst läuft immer nur eine Probe. Patientennummern bleiben erhalten."), datei, erg];
-  }],
+  import: ["Umstieg von Softdent", umstiegAnsicht],
   lernen: ["Chairside-Wörter", async () => {
     const l = (await api("GET", "/v1/lernbausteine")).filter((x) => ["aktiv", "vorgeschlagen"].includes(x.status));
     const entscheide = async (x, aktion) => { if (await tun(() => api("POST", `/v1/lernbausteine/${x.id}/entscheiden`, { aktion }), "Gespeichert")) Z.neuZeichnen(); };

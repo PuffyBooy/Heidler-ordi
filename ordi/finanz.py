@@ -74,6 +74,8 @@ def rechnung_erstellen(k: Kern, s: Sitzung, pid: str, kartei_ids: list[str]) -> 
             if r["rechnung_id"] or r["storniert_am"] or r["ersetzt_durch"] or r["art"] != "leistung":
                 raise Problem(409, "nicht_verrechenbar",
                               "Mindestens eine Leistung ist schon verrechnet oder wurde geändert, bitte neu laden")  # fmt: skip
+            if r["quelle"] == "import":
+                raise Problem(409, "aus_softdent", "Leistungen aus Softdent wurden schon dort verrechnet")
             if r["abrechnung"] != "P":
                 raise Problem(422, "kassenleistung", "Kassenleistungen gehören nicht auf die Honorarnote")
             if r["betrag_cent"] <= 0:
